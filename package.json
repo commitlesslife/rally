@@ -1,0 +1,49 @@
+{
+  "name": "rally",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rally — Hyderabad-first group activity planner with deterministic fairness ranking and strict data provenance.",
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:push": "drizzle-kit push",
+    "db:seed": "tsx src/scripts/seed-import.ts --mode=demo",
+    "db:seed:demo": "tsx src/scripts/seed-import.ts --mode=demo",
+    "db:seed:pilot": "tsx src/scripts/seed-import.ts --mode=pilot",
+    "db:cleanup": "tsx src/scripts/cleanup-expired.ts"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.44.0",
+    "lucide-react": "^0.511.0",
+    "motion": "^14.14.0",
+    "next": "^15.3.2",
+    "pg": "^8.16.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "vaul": "^1.1.2",
+    "zod": "^3.25.28"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.1",
+    "@tailwindcss/postcss": "^4.1.7",
+    "@types/node": "^22.15.21",
+    "@types/pg": "^8.15.2",
+    "@types/react": "^19.1.4",
+    "@types/react-dom": "^19.1.5",
+    "@vitejs/plugin-react": "^4.4.1",
+    "drizzle-kit": "^0.31.1",
+    "eslint": "^9.27.0",
+    "eslint-config-next": "^15.3.2",
+    "tailwindcss": "^4.1.7",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.4"
+  }
+}
