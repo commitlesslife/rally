@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rally
+      POSTGRES_PASSWORD: rally_dev_password
+      POSTGRES_DB: rally
+    ports:
+      - "5432:5432"
+    volumes:
+      - rally_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rally -d rally"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  rally_pgdata:
