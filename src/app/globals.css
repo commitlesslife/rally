@@ -1,0 +1,140 @@
+@import "tailwindcss";
+
+:root {
+  --bg-cream: #F5F0E7;
+  --surface-paper: #FFFBF4;
+  --surface-elevated: #FFFFFF;
+  --ink: #24212B;
+  --ink-muted: #5C5666;
+  --border-stone: #DDD5C7;
+  --coral: #E85D43;
+  --coral-hover: #D64B31;
+  --lime: #D6E86A;
+  --lime-soft: #ECF4B5;
+  --plum: #59415F;
+  --plum-soft: #EFE9F1;
+  --amber-bg: #FDF1D6;
+  --amber-ink: #6D4600;
+  --rose-bg: #FDE8E5;
+  --rose-ink: #8E2318;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-cream);
+    color: var(--ink);
+    font-family: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-bricolage), var(--font-dm-sans), system-ui, sans-serif;
+  }
+
+  .font-mono-data {
+    font-family: var(--font-ibm-mono), ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Tactile procedural paper grain overlay (zero image weight, Retina-crisp) */
+.paper-grain-bg {
+  position: relative;
+}
+
+.paper-grain-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  opacity: 0.045;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='paperNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23paperNoise)'/%3E%3C/svg%3E");
+}
+
+/* Subtle risograph halftone dot screen for category artwork */
+.riso-halftone::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(36, 33, 43, 0.14) 1.1px, transparent 1.2px);
+  background-size: 6px 6px;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+/* 5-state interactive discipline & WCAG AAA focus */
+.rally-interactive {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rally-interactive {
+    transition:
+      transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .rally-interactive:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+
+  .rally-interactive:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+}
+
+.rally-interactive:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.rally-interactive:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Ticket-stub border & perforated editorial card accent */
+.ticket-stub-border {
+  border: 1.5px solid var(--ink);
+  box-shadow: 4px 4px 0px var(--ink);
+}
+
+.ticket-perforation {
+  position: relative;
+  border-top: 1.5px dashed var(--border-stone);
+}
+
+.ticket-perforation::before,
+.ticket-perforation::after {
+  content: "";
+  position: absolute;
+  top: -8px;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background-color: var(--bg-cream);
+  border: 1.5px solid var(--ink);
+}
+
+.ticket-perforation::before {
+  left: -28px;
+}
+
+.ticket-perforation::after {
+  right: -28px;
+}
