@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+/** Rally is 18+ only: every person creating or joining a plan must confirm it. */
+export const ageConfirmedField = z.literal(true, {
+  errorMap: () => ({ message: "Rally is for adults only. Please confirm you are 18 or older." }),
+});
+
 export const createPlanSchema = z.object({
   cityId: z.string().min(1).max(32).default("hyd"),
   outingScope: z.enum(["local", "day_trip"]),
@@ -20,6 +25,7 @@ export const createPlanSchema = z.object({
   hostInterests: z.array(z.string().min(1).max(64)).max(5).optional(),
   hostMood: z.string().max(32).nullable().optional(),
   hostLabel: z.string().trim().min(1).max(40).optional(),
+  ageConfirmed: ageConfirmedField,
 });
 
 export const updatePlanSchema = z.object({
@@ -41,11 +47,23 @@ export const joinParticipantSchema = z.object({
   mustHaveTagIds: z.array(z.string().min(1).max(64)).max(3).optional().default([]),
   avoidTagIds: z.array(z.string().min(1).max(64)).max(4).optional().default([]),
   optionalHintText: z.string().trim().max(120).nullable().optional(),
+  ageConfirmed: ageConfirmedField,
 });
+
+export const updateParticipantSchema = z
+  .object({
+    displayLabel: z.string().trim().min(1).max(40),
+    mood: z.string().max(32).nullable(),
+    interestTagIds: z.array(z.string().min(1).max(64)).max(5),
+    mustHaveTagIds: z.array(z.string().min(1).max(64)).max(3),
+    avoidTagIds: z.array(z.string().min(1).max(64)).max(4),
+    optionalHintText: z.string().trim().max(120).nullable(),
+  })
+  .partial()
+  .strict();
 
 export const feedbackSchema = z.object({
   activityId: z.string().min(1).max(64),
-  participantId: z.string().max(64).nullable().optional(),
   value: z.enum(["like", "pass", "not_for_us"]),
   reasonCode: z.string().max(64).nullable().optional(),
 });

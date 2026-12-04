@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { joinGuestToPlan } from "@/data/store";
 import { handleRouteError } from "@/lib/api-errors";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { checkRateLimit, getClientIp, tooManyRequests } from "@/lib/rate-limit";
 import { joinParticipantSchema } from "@/lib/validation";
 
 export async function POST(
@@ -10,13 +10,8 @@ export async function POST(
 ) {
   const ip = getClientIp(request);
   const maxPerMin = Number(process.env.RATE_LIMIT_JOIN_PLAN_PER_MIN ?? 60);
-  const rl = checkRateLimit(`join_plan:${ip}`, maxPerMin);
-  if (!rl.allowed) {
-    return NextResponse.json(
-      { error: "Too many join requests. Please wait a moment." },
-      { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } },
-    );
-  }
+  const rl = await checkRateLimit(`join_plan:${ip}`, maxPerMin);
+  if (!rl.allowed) return tooManyRequests("Too many join requests. Please wait a moment.", rl);
 
   let body: unknown;
   try {
@@ -35,7 +30,7 @@ export async function POST(
 
   try {
     const { shareToken } = await context.params;
-    const participant = await joinGuestToPlan(shareToken, {
+    const joined = await joinGuestToPlan(shareToken, {
       displayLabel: parsed.data.displayLabel,
       mood: parsed.data.mood ?? null,
       interestTagIds: parsed.data.interestTagIds,
@@ -44,21 +39,25 @@ export async function POST(
       optionalHintText: parsed.data.optionalHintText ?? null,
     });
 
-    if (!participant) {
+    if (!joined) {
       return NextResponse.json(
         { error: "This plan was not found or has expired." },
         { status: 404 },
       );
     }
 
+    const { participant, participantToken } = joined;
     return NextResponse.json(
       {
         id: participant.id,
+        // Private: lets this person edit their picks, vote, or leave.
+        participantToken,
         displayLabel: participant.displayLabel,
         isHost: participant.isHost,
         mood: participant.mood,
         interestTagIds: participant.interestTagIds,
         mustHaveTagIds: participant.mustHaveTagIds,
+        avoidTagIds: participant.avoidTagIds,
         joinedAt: participant.joinedAt.toISOString(),
       },
       { status: 201 },

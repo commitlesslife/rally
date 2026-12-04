@@ -1,5 +1,6 @@
 "use client";
 
+import { planSession } from "@/lib/client-session";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -67,7 +68,7 @@ export default function ResultsPage() {
   }, [shareToken]);
 
   useEffect(() => {
-    setHostToken(sessionStorage.getItem(`rally_host_${shareToken}`));
+    setHostToken(planSession.getHostToken(shareToken));
     fetchRecommendations();
   }, [shareToken, fetchRecommendations]);
 
@@ -75,10 +76,16 @@ export default function ResultsPage() {
     activityId: string,
     value: "like" | "not_for_us",
   ) {
+    const participantToken = planSession.getParticipantToken(shareToken);
+    if (!participantToken) {
+      // Votes count per person: join the plan first.
+      router.push(`/plan/${shareToken}`);
+      return;
+    }
     setLocalVotes((prev) => ({ ...prev, [activityId]: value }));
     await fetch(`/api/plans/${shareToken}/feedback`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-participant-token": participantToken },
       body: JSON.stringify({ activityId, value }),
     });
     await fetchRecommendations();
