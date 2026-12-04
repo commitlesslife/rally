@@ -2,7 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ActivityForm, type AdminActivity, type AdminSourceOption } from "./ActivityForm";
+import {
+  ActivityForm,
+  type ActivityPrefill,
+  type AdminActivity,
+  type AdminSourceOption,
+} from "./ActivityForm";
+import { ImportQueue } from "./ImportQueue";
 
 interface Overview {
   storageMode: string;
@@ -34,7 +40,12 @@ interface OverviewResponse {
   sources: AdminSourceOption[];
 }
 
-type Tab = "catalog" | "reports";
+type Tab = "catalog" | "imports" | "reports";
+type Editing =
+  | AdminActivity
+  | "new"
+  | { promote: true; candidateId: string; prefill: ActivityPrefill }
+  | null;
 type CatalogFilter = "all" | "stale" | "demo_only" | "permitted";
 
 function Stat({ label, value, warn }: { label: string; value: number | string; warn?: boolean }) {
@@ -63,7 +74,7 @@ export function AdminDashboard() {
   const [tab, setTab] = useState<Tab>("catalog");
   const [filter, setFilter] = useState<CatalogFilter>("all");
   const [query, setQuery] = useState("");
-  const [editing, setEditing] = useState<AdminActivity | "new" | null>(null);
+  const [editing, setEditing] = useState<Editing>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -147,7 +158,7 @@ export function AdminDashboard() {
       </section>
 
       <nav className="flex gap-2 border-b border-[#DDD5C7]" role="tablist">
-        {(["catalog", "reports"] as const).map((t) => (
+        {(["catalog", "imports", "reports"] as const).map((t) => (
           <button
             key={t}
             role="tab"
@@ -157,16 +168,22 @@ export function AdminDashboard() {
               tab === t ? "border-[#1F5C46] text-[#1F5C46]" : "border-transparent text-[#5C5666]"
             }`}
           >
-            {t === "catalog" ? "Catalog" : `Reports (${openReports.length} open)`}
+            {t === "catalog"
+              ? "Catalog"
+              : t === "imports"
+                ? "Import queue"
+                : `Reports (${openReports.length} open)`}
           </button>
         ))}
       </nav>
 
-      {tab === "catalog" && editing && (
+      {(tab === "catalog" || tab === "imports") && editing && (
         <section className="rounded-2xl border-[1.5px] border-[#24212B] bg-[#FFFBF4] p-5">
           <ActivityForm
-            key={editing === "new" ? "new" : editing.id}
-            activity={editing === "new" ? null : editing}
+            key={editing === "new" ? "new" : "promote" in editing ? editing.candidateId : editing.id}
+            activity={editing === "new" || "promote" in editing ? null : editing}
+            prefill={editing !== "new" && "promote" in editing ? editing.prefill : undefined}
+            candidateId={editing !== "new" && "promote" in editing ? editing.candidateId : undefined}
             sources={data.sources}
             onCancel={() => setEditing(null)}
             onSaved={() => {
@@ -257,6 +274,12 @@ export function AdminDashboard() {
             </table>
           </div>
         </section>
+      )}
+
+      {tab === "imports" && !editing && (
+        <ImportQueue
+          onPromote={(candidateId, prefill) => setEditing({ promote: true, candidateId, prefill })}
+        />
       )}
 
       {tab === "reports" && (

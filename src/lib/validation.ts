@@ -161,9 +161,15 @@ export const adminActivityCreateSchema = z
     kind: z.enum(["place", "event", "recurring_activity"]),
     sourceId: z.string().min(1).max(64),
     sourceLicense: z.string().trim().min(2).max(120),
+    /** When promoting an imported record (e.g. "osm:way/123"). */
+    candidateId: z.string().max(200).optional(),
   })
   .strict()
   .superRefine(checkProvenance);
+
+export const adminCandidateStatusSchema = z.object({
+  status: z.enum(["pending", "rejected"]),
+});
 
 export const adminLoginSchema = z.object({
   password: z.string().min(1).max(256),

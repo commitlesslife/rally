@@ -87,7 +87,10 @@ const intOrNull = (v: string) => (v.trim() === "" ? null : Math.round(Number(v))
 const textOrNull = (v: string) => (v.trim() === "" ? null : v.trim());
 const rupeesToPaise = (v: string) => (v.trim() === "" ? null : Math.round(Number(v) * 100));
 
-function toFormState(a: AdminActivity | null, defaultSourceId: string): FormState {
+/** Pre-filled values when promoting an imported record. */
+export type ActivityPrefill = Partial<AdminActivity> & { sourceLicense?: string };
+
+function toFormState(a: ActivityPrefill | null, defaultSourceId: string): FormState {
   return {
     kind: a?.kind ?? "place",
     title: a?.title ?? "",
@@ -114,7 +117,7 @@ function toFormState(a: AdminActivity | null, defaultSourceId: string): FormStat
     bookingRequired: a?.bookingRequired === null || a?.bookingRequired === undefined ? "" : String(a.bookingRequired),
     officialUrl: a?.officialUrl ?? "",
     sourceId: a?.sourceId ?? defaultSourceId,
-    sourceLicense: "Rally curated",
+    sourceLicense: a?.sourceLicense ?? "Rally curated",
     permissionStatus: a?.permissionStatus ?? "demo_only",
     dataStatus: a?.dataStatus ?? "needs_confirmation",
     validUntil: a?.validUntil ? a.validUntil.slice(0, 10) : "",
@@ -189,17 +192,23 @@ function Chips({
 
 export function ActivityForm({
   activity,
+  prefill,
+  candidateId,
   sources,
   onSaved,
   onCancel,
 }: {
   activity: AdminActivity | null;
+  prefill?: ActivityPrefill;
+  candidateId?: string;
   sources: AdminSourceOption[];
   onSaved: () => void;
   onCancel: () => void;
 }) {
   const isNew = activity === null;
-  const [f, setF] = useState<FormState>(() => toFormState(activity, sources[0]?.id ?? ""));
+  const [f, setF] = useState<FormState>(() =>
+    toFormState(activity ?? prefill ?? null, sources[0]?.id ?? ""),
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -211,7 +220,13 @@ export function ActivityForm({
     setError(null);
     const payload = toPayload(f);
     const body = isNew
-      ? { ...payload, kind: f.kind, sourceId: f.sourceId, sourceLicense: f.sourceLicense.trim() }
+      ? {
+          ...payload,
+          kind: f.kind,
+          sourceId: f.sourceId,
+          sourceLicense: f.sourceLicense.trim(),
+          ...(candidateId ? { candidateId } : {}),
+        }
       : { ...payload, ...(markVerified ? { markVerified: true } : {}) };
     try {
       const res = await fetch(isNew ? "/api/admin/activities" : `/api/admin/activities/${activity.id}`, {
@@ -247,7 +262,9 @@ export function ActivityForm({
       className="space-y-4"
     >
       <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-xl font-bold">{isNew ? "Add activity" : `Edit: ${activity.title}`}</h2>
+        <h2 className="font-display text-xl font-bold">
+          {!isNew ? `Edit: ${activity.title}` : candidateId ? `Promote: ${prefill?.title ?? ""}` : "Add activity"}
+        </h2>
         {!isNew && (
           <span className="font-mono-data text-xs text-[#5C5666]">
             {activity.id} · checked {new Date(activity.checkedAt).toLocaleDateString("en-IN")}

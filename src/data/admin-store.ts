@@ -3,6 +3,7 @@ import { and, count, desc, eq, gt, gte, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   activities as activitiesTable,
+  catalogCandidates,
   catalogReports,
   feedback as feedbackTable,
   participants as participantsTable,
@@ -240,7 +241,7 @@ export async function updateActivity(id: string, patch: AdminActivityPatch): Pro
 export async function createActivity(input: AdminActivityCreate): Promise<{ id: string }> {
   const id = `act_${randomUUID().slice(0, 8)}`;
   const now = new Date();
-  const { validUntil, sourceLicense, markVerified: _ignored, ...rest } = input;
+  const { validUntil, sourceLicense, candidateId, markVerified: _ignored, ...rest } = input;
   void _ignored;
   const base = {
     ...rest,
@@ -261,11 +262,19 @@ export async function createActivity(input: AdminActivityCreate): Promise<{ id: 
   if (shouldUsePostgres()) {
     const db = requireDb();
     try {
-      await db.insert(activitiesTable).values({
-        ...base,
-        venueId: null,
-        sourceRecordId: id,
-        sourceLicense,
+      await db.transaction(async (tx) => {
+        await tx.insert(activitiesTable).values({
+          ...base,
+          venueId: null,
+          sourceRecordId: candidateId ?? id,
+          sourceLicense,
+        });
+        if (candidateId) {
+          await tx
+            .update(catalogCandidates)
+            .set({ status: "promoted", promotedActivityId: id })
+            .where(eq(catalogCandidates.id, candidateId));
+        }
       });
       return { id };
     } catch (err) {
@@ -282,4 +291,74 @@ export async function createActivity(input: AdminActivityCreate): Promise<{ id: 
     sourceAttribution: source?.attributionText ?? "Source recorded",
   });
   return { id };
+}
+
+export interface AdminCandidate {
+  id: string;
+  sourceId: string;
+  sourceLicense: string;
+  name: string;
+  suggestedCategoryId: string | null;
+  lat: number;
+  lng: number;
+  website: string | null;
+  openingHours: string | null;
+  feeTag: string | null;
+  status: string;
+  rawTags: Record<string, string>;
+}
+
+/**
+ * Pending import candidates, richest records first (website/hours/fee/wiki
+ * tags make a place easier to verify). Requires Postgres.
+ */
+export async function listCandidates(status: string, limit = 100): Promise<AdminCandidate[] | null> {
+  if (!shouldUsePostgres()) return null;
+  const db = requireDb();
+  try {
+    const rows = await db
+      .select()
+      .from(catalogCandidates)
+      .where(eq(catalogCandidates.status, status))
+      .limit(2000);
+    const richness = (c: (typeof rows)[number]) =>
+      Number(Boolean(c.website)) * 3 +
+      Number(Boolean(c.openingHours)) * 2 +
+      Number(Boolean(c.feeTag)) +
+      Number(Boolean(c.rawTags.wikidata || c.rawTags.wikipedia)) * 2;
+    return rows
+      .sort((a, b) => richness(b) - richness(a) || a.name.localeCompare(b.name))
+      .slice(0, limit)
+      .map((c) => ({
+        id: c.id,
+        sourceId: c.sourceId,
+        sourceLicense: c.sourceLicense,
+        name: c.name,
+        suggestedCategoryId: c.suggestedCategoryId,
+        lat: c.lat,
+        lng: c.lng,
+        website: c.website,
+        openingHours: c.openingHours,
+        feeTag: c.feeTag,
+        status: c.status,
+        rawTags: c.rawTags,
+      }));
+  } catch (err) {
+    throw new PersistenceError("Failed to load import candidates.", err);
+  }
+}
+
+export async function setCandidateStatus(id: string, status: "pending" | "rejected"): Promise<boolean> {
+  if (!shouldUsePostgres()) return false;
+  const db = requireDb();
+  try {
+    const updated = await db
+      .update(catalogCandidates)
+      .set({ status })
+      .where(eq(catalogCandidates.id, id))
+      .returning({ id: catalogCandidates.id });
+    return updated.length > 0;
+  } catch (err) {
+    throw new PersistenceError("Failed to update candidate.", err);
+  }
 }
