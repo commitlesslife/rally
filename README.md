@@ -20,25 +20,38 @@ Open `http://localhost:3000`.
 
 > **Storage mode:** If `DATABASE_URL` is not set, Rally runs with an in-memory ephemeral store backed by the local Hyderabad seed catalog (`storageMode: "memory_demo"` in `GET /api/health`). For persistent PostgreSQL storage, configure `.env` from `.env.example`.
 
-## PostgreSQL & Drizzle Setup
+## Database & migrations
+
+Schema changes go through generated SQL migrations in `src/db/migrations` (do not use `db:push` against shared databases).
 
 ```bash
-# Optional: start local PostgreSQL 18 via Docker
-docker compose up -d
-
-# Push schema and import provenance-validated seed catalog
+docker compose up -d            # optional local Postgres
 cp .env.example .env
-npm run db:push
-
-# Demo mode (explicit): loads demo_only fixtures for local development
-npm run db:seed:demo
-
-# Pilot mode (strict): rejects any demo_only records or example.org URLs
-npm run db:seed:pilot
-
-# Purge expired plans and soft-deleted participants
-npm run db:cleanup
+npm run db:migrate              # apply migrations (uses DIRECT_DATABASE_URL if set)
+npm run db:seed:demo            # demo fixtures for local development
+npm run db:generate             # after editing src/db/schema.ts
 ```
+
+## Deploying (Vercel + Supabase, Mumbai)
+
+1. Create a Supabase project in **ap-south-1 (Mumbai)**. Use the *transaction pooler* URL (port 6543) as `DATABASE_URL` and the *direct* URL (port 5432) as `DIRECT_DATABASE_URL`.
+2. Run `npm run db:migrate` against it. Migration `0001_enable_rls` turns on row-level security so Supabase's auto-generated REST API exposes nothing.
+3. Import a Vercel project from the repo. `vercel.json` pins functions to `bom1` (Mumbai) and schedules a daily cleanup cron.
+4. Set env vars in Vercel: `DATABASE_URL`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, `CRON_SECRET`.
+5. `GET /api/health` should report `"storageMode": "postgres"`.
+
+Without `DATABASE_URL`, production refuses to start serving data (`storageMode: "misconfigured"`) unless `ALLOW_MEMORY_DEMO=true`.
+
+## Catalog pipeline
+
+| Step | Command | Notes |
+|---|---|---|
+| Pull places from OpenStreetMap | `npm run import:osm` | Parks, lakes, museums, heritage, theatres in Hyderabad go into the `/admin` → *Import queue*. Dry run: `npm run import:osm -- --out=osm.json` |
+| Review & publish | `/admin` | Write the summary, tags, prices; promote or reject. Nothing is live until promoted. |
+| Travel times | `npm run travel:matrix` | Needs a self-hosted Valhalla (`VALHALLA_URL`); see the script header. Without it, Rally uses a labelled distance estimate from the plan's starting locality. |
+| Seed coordinates | `npm run geo:seed` | Re-geocodes seed localities/venues via Nominatim (already committed). |
+
+Data sources, licences and rules (ODbL separation, Google Places restrictions) are documented in [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md).
 
 ## Demo vs. Pilot Seed Mode
 
