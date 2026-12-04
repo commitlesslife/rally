@@ -17,3 +17,6 @@ next-env.d.ts
 coverage/
 *.tsbuildinfo
 npm-debug.log*
+
+# Downloaded datasets (GTFS, dumps)
+.data/
