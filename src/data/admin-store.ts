@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, count, desc, eq, gt, gte, isNull } from "drizzle-orm";
-import { getDb, isDatabaseConfigured } from "@/db";
+import { getDb } from "@/db";
 import {
   activities as activitiesTable,
   catalogReports,
@@ -18,6 +18,7 @@ import {
   getMemoryState,
   getStorageMode,
   listCatalogActivities,
+  shouldUsePostgres,
   type StoredCatalogReport,
 } from "./store";
 
@@ -70,7 +71,7 @@ export async function getAdminOverview(cityId = "hyd"): Promise<AdminOverview> {
   };
   const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
-  if (isDatabaseConfigured()) {
+  if (shouldUsePostgres()) {
     const db = requireDb();
     try {
       const [[planRow], [partRow], [fbRow], [repRow]] = await Promise.all([
@@ -125,7 +126,7 @@ export async function getAdminOverview(cityId = "hyd"): Promise<AdminOverview> {
 }
 
 export async function listAdminReports(): Promise<AdminReport[]> {
-  if (isDatabaseConfigured()) {
+  if (shouldUsePostgres()) {
     const db = requireDb();
     try {
       const rows = await db
@@ -158,7 +159,7 @@ export async function listAdminReports(): Promise<AdminReport[]> {
 
 export async function resolveReport(id: string, resolutionNote: string | null): Promise<boolean> {
   const resolvedAt = new Date();
-  if (isDatabaseConfigured()) {
+  if (shouldUsePostgres()) {
     const db = requireDb();
     try {
       const updated = await db
@@ -179,7 +180,7 @@ export async function resolveReport(id: string, resolutionNote: string | null): 
 }
 
 export async function listAdminSources(): Promise<AdminSource[]> {
-  if (isDatabaseConfigured()) {
+  if (shouldUsePostgres()) {
     const db = requireDb();
     try {
       return await db
@@ -212,7 +213,7 @@ function patchToColumns(patch: AdminActivityPatch) {
 export async function updateActivity(id: string, patch: AdminActivityPatch): Promise<boolean> {
   const columns = patchToColumns(patch);
 
-  if (isDatabaseConfigured()) {
+  if (shouldUsePostgres()) {
     const db = requireDb();
     try {
       const updated = await db
@@ -255,7 +256,7 @@ export async function createActivity(input: AdminActivityCreate): Promise<{ id: 
     validUntil: validUntil ? new Date(validUntil) : null,
   };
 
-  if (isDatabaseConfigured()) {
+  if (shouldUsePostgres()) {
     const db = requireDb();
     try {
       await db.insert(activitiesTable).values({

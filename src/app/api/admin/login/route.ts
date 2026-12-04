@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Admin is not enabled." }, { status: 404 });
   }
 
-  const rl = checkRateLimit(`admin_login:${getClientIp(request)}`, 5);
+  const rl = await checkRateLimit(`admin_login:${getClientIp(request)}`, 5);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: "Too many login attempts. Try again shortly." },

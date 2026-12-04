@@ -20,7 +20,9 @@ export function getPool(): Pool | null {
     activeConnectionString = connectionString;
     pool = new Pool({
       connectionString,
-      max: 10,
+      // Serverless (Vercel Fluid) shares one pool per instance; keep it small and
+      // point DATABASE_URL at the Supabase transaction pooler (port 6543).
+      max: Number(process.env.DATABASE_POOL_MAX ?? 5),
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 3_000,
     });

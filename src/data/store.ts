@@ -32,6 +32,21 @@ export class PersistenceError extends Error {
   }
 }
 
+/**
+ * True when Postgres should be used. Without DATABASE_URL we fall back to the
+ * in-memory demo store, except in production where that would silently lose
+ * data: there it throws unless ALLOW_MEMORY_DEMO=true is set explicitly.
+ */
+export function shouldUsePostgres(): boolean {
+  if (isDatabaseConfigured()) return true;
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_MEMORY_DEMO !== "true") {
+    throw new PersistenceError(
+      "DATABASE_URL is not set in production (set ALLOW_MEMORY_DEMO=true to run the in-memory demo).",
+    );
+  }
+  return false;
+}
+
 export class GroupFullError extends Error {
   readonly statusCode = 409;
   constructor(message: string = "This group plan is already full.") {
@@ -72,6 +87,7 @@ export interface StoredFeedback {
 interface MemoryStore {
   plans: Map<string, StoredPlan>;
   participants: Map<string, StoredParticipant[]>;
+  participantTokens: Map<string, string>; // tokenHash -> participantId
   feedback: Map<string, StoredFeedback[]>;
   reports: StoredCatalogReport[];
   catalog: CatalogActivity[] | null;
@@ -80,6 +96,7 @@ const globalForRally = globalThis as typeof globalThis & { __rallyMemoryStore?: 
 const mem: MemoryStore = (globalForRally.__rallyMemoryStore ??= {
   plans: new Map(),
   participants: new Map(),
+  participantTokens: new Map(),
   feedback: new Map(),
   reports: [],
   catalog: null,
@@ -168,9 +185,14 @@ function seedActivitiesToDomain(): CatalogActivity[] {
 }
 
 export async function getStorageMode(): Promise<
-  "postgres" | "postgres_unavailable" | "memory_demo"
+  "postgres" | "postgres_unavailable" | "memory_demo" | "misconfigured"
 > {
   if (!isDatabaseConfigured()) {
+    try {
+      shouldUsePostgres();
+    } catch {
+      return "misconfigured";
+    }
     return "memory_demo";
   }
   const db = getDb();
@@ -184,7 +206,7 @@ export async function getStorageMode(): Promise<
 }
 
 export async function listCatalogActivities(cityId: string): Promise<CatalogActivity[]> {
-  if (isDatabaseConfigured()) {
+  if (shouldUsePostgres()) {
     const db = getDb();
     if (!db) {
       throw new PersistenceError("Database is configured but unavailable.");
@@ -274,8 +296,11 @@ export async function createPlanRecord(
   plan: StoredPlan;
   shareToken: string;
   hostToken: string;
+  hostParticipantToken: string | null;
 }> {
   const id = `pln_${randomUUID()}`;
+  const hostParticipantToken = initialHost ? generateOpaqueToken(18) : null;
+  const hostParticipantTokenHash = hostParticipantToken ? hashToken(hostParticipantToken) : null;
   const shareToken = generateOpaqueToken(18);
   const hostToken = generateOpaqueToken(18);
   const shareTokenHash = hashToken(shareToken);
@@ -293,7 +318,7 @@ export async function createPlanRecord(
     expiresAt,
   };
 
-  if (isDatabaseConfigured()) {
+  if (shouldUsePostgres()) {
     const db = getDb();
     if (!db) {
       throw new PersistenceError("Database is configured but unavailable.");
@@ -330,6 +355,7 @@ export async function createPlanRecord(
             id: `prt_${randomUUID()}`,
             planId: id,
             displayLabel: initialHost.displayLabel,
+            tokenHash: hostParticipantTokenHash,
             isHost: true,
             mood: initialHost.mood,
             interestTagIds: initialHost.interestTagIds,
@@ -341,7 +367,7 @@ export async function createPlanRecord(
         }
       });
 
-      return { plan, shareToken, hostToken };
+      return { plan, shareToken, hostToken, hostParticipantToken };
     } catch (err) {
       throw new PersistenceError("Failed to create plan in PostgreSQL.", err);
     }
@@ -350,8 +376,10 @@ export async function createPlanRecord(
   memPlans.set(shareTokenHash, plan);
   const initialList: StoredParticipant[] = [];
   if (initialHost) {
+    const hostParticipantId = `prt_${randomUUID()}`;
+    mem.participantTokens.set(hostParticipantTokenHash!, hostParticipantId);
     initialList.push({
-      id: `prt_${randomUUID()}`,
+      id: hostParticipantId,
       planId: id,
       displayLabel: initialHost.displayLabel,
       isHost: true,
@@ -366,7 +394,7 @@ export async function createPlanRecord(
   memParticipants.set(id, initialList);
   memFeedback.set(id, []);
 
-  return { plan, shareToken, hostToken };
+  return { plan, shareToken, hostToken, hostParticipantToken };
 }
 
 export async function getPlanByShareToken(rawShareToken: string): Promise<{
@@ -377,7 +405,7 @@ export async function getPlanByShareToken(rawShareToken: string): Promise<{
   const tokenHash = hashToken(rawShareToken);
   const now = new Date();
 
-  if (isDatabaseConfigured()) {
+  if (shouldUsePostgres()) {
     const db = getDb();
     if (!db) {
       throw new PersistenceError("Database is configured but unavailable.");
@@ -481,11 +509,13 @@ export async function getPlanByShareToken(rawShareToken: string): Promise<{
 export async function joinGuestToPlan(
   rawShareToken: string,
   input: Omit<StoredParticipant, "id" | "planId" | "joinedAt" | "isHost">,
-): Promise<StoredParticipant | null> {
+): Promise<{ participant: StoredParticipant; participantToken: string } | null> {
   const tokenHash = hashToken(rawShareToken);
   const now = new Date();
+  const participantToken = generateOpaqueToken(18);
+  const participantTokenHash = hashToken(participantToken);
 
-  if (isDatabaseConfigured()) {
+  if (shouldUsePostgres()) {
     const db = getDb();
     if (!db) {
       throw new PersistenceError("Database is configured but unavailable.");
@@ -530,8 +560,10 @@ export async function joinGuestToPlan(
           ...input,
         };
 
-        await tx.insert(participantsTable).values(participant);
-        return participant;
+        await tx
+          .insert(participantsTable)
+          .values({ ...participant, tokenHash: participantTokenHash });
+        return { participant, participantToken };
       });
     } catch (err) {
       if (err instanceof GroupFullError) throw err;
@@ -560,7 +592,8 @@ export async function joinGuestToPlan(
   };
   list.push(participant);
   memParticipants.set(memPlan.id, list);
-  return participant;
+  mem.participantTokens.set(participantTokenHash, participant.id);
+  return { participant, participantToken };
 }
 
 export async function updatePlanConstraints(
@@ -580,7 +613,7 @@ export async function updatePlanConstraints(
     ...patch,
   };
 
-  if (isDatabaseConfigured()) {
+  if (shouldUsePostgres()) {
     const db = getDb();
     if (!db) {
       throw new PersistenceError("Database is configured but unavailable.");
@@ -631,7 +664,7 @@ export async function deletePlanByHostToken(
     return { deleted: false, forbidden: true };
   }
 
-  if (isDatabaseConfigured()) {
+  if (shouldUsePostgres()) {
     const db = getDb();
     if (!db) {
       throw new PersistenceError("Database is configured but unavailable.");
@@ -669,20 +702,34 @@ export async function recordPlanFeedback(
     createdAt: new Date(),
   };
 
-  if (isDatabaseConfigured()) {
+  if (shouldUsePostgres()) {
     const db = getDb();
     if (!db) {
       throw new PersistenceError("Database is configured but unavailable.");
     }
     try {
-      await db.insert(feedbackTable).values(item);
+      if (item.participantId) {
+        // One vote per participant per activity: a new vote replaces the old one.
+        await db
+          .insert(feedbackTable)
+          .values(item)
+          .onConflictDoUpdate({
+            target: [feedbackTable.planId, feedbackTable.participantId, feedbackTable.activityId],
+            set: { value: item.value, reasonCode: item.reasonCode, createdAt: item.createdAt },
+          });
+      } else {
+        await db.insert(feedbackTable).values(item);
+      }
       return item;
     } catch (err) {
       throw new PersistenceError("Failed to save feedback in PostgreSQL.", err);
     }
   }
 
-  const list = memFeedback.get(planId) ?? [];
+  const list = (memFeedback.get(planId) ?? []).filter(
+    (f) =>
+      !(item.participantId && f.participantId === item.participantId && f.activityId === item.activityId),
+  );
   list.push(item);
   memFeedback.set(planId, list);
   return item;
@@ -694,7 +741,7 @@ export async function recordCatalogReport(input: {
   note: string | null;
 }): Promise<{ id: string }> {
   const id = `rep_${randomUUID()}`;
-  if (isDatabaseConfigured()) {
+  if (shouldUsePostgres()) {
     const db = getDb();
     if (!db) {
       throw new PersistenceError("Database is configured but unavailable.");
@@ -722,4 +769,111 @@ export async function recordCatalogReport(input: {
     resolutionNote: null,
   });
   return { id };
+}
+
+/**
+ * Resolves a participant's private token within a plan. Returns null when the
+ * token does not belong to an active participant of that plan.
+ */
+export async function findParticipantByToken(
+  planId: string,
+  rawParticipantToken: string,
+): Promise<StoredParticipant | null> {
+  const tokenHash = hashToken(rawParticipantToken);
+  if (shouldUsePostgres()) {
+    const db = getDb();
+    if (!db) throw new PersistenceError("Database is configured but unavailable.");
+    try {
+      const [p] = await db
+        .select()
+        .from(participantsTable)
+        .where(
+          and(
+            eq(participantsTable.planId, planId),
+            eq(participantsTable.tokenHash, tokenHash),
+            isNull(participantsTable.deletedAt),
+          ),
+        )
+        .limit(1);
+      if (!p) return null;
+      return {
+        id: p.id,
+        planId: p.planId,
+        displayLabel: p.displayLabel,
+        isHost: p.isHost,
+        mood: p.mood,
+        interestTagIds: p.interestTagIds,
+        mustHaveTagIds: p.mustHaveTagIds,
+        avoidTagIds: p.avoidTagIds,
+        optionalHintText: p.optionalHintText,
+        joinedAt: p.joinedAt,
+      };
+    } catch (err) {
+      throw new PersistenceError("Failed to look up participant.", err);
+    }
+  }
+  const participantId = mem.participantTokens.get(tokenHash);
+  if (!participantId) return null;
+  return (memParticipants.get(planId) ?? []).find((p) => p.id === participantId) ?? null;
+}
+
+export type ParticipantPatch = Partial<
+  Pick<
+    StoredParticipant,
+    "displayLabel" | "mood" | "interestTagIds" | "mustHaveTagIds" | "avoidTagIds" | "optionalHintText"
+  >
+>;
+
+export async function updateParticipant(
+  planId: string,
+  participantId: string,
+  patch: ParticipantPatch,
+): Promise<void> {
+  if (shouldUsePostgres()) {
+    const db = getDb();
+    if (!db) throw new PersistenceError("Database is configured but unavailable.");
+    try {
+      await db
+        .update(participantsTable)
+        .set(patch)
+        .where(and(eq(participantsTable.id, participantId), eq(participantsTable.planId, planId)));
+      return;
+    } catch (err) {
+      throw new PersistenceError("Failed to update participant.", err);
+    }
+  }
+  const p = (memParticipants.get(planId) ?? []).find((x) => x.id === participantId);
+  if (p) Object.assign(p, patch);
+}
+
+/** Removes a participant from a plan, together with their votes. */
+export async function removeParticipant(planId: string, participantId: string): Promise<void> {
+  if (shouldUsePostgres()) {
+    const db = getDb();
+    if (!db) throw new PersistenceError("Database is configured but unavailable.");
+    try {
+      await db.transaction(async (tx) => {
+        await tx
+          .delete(feedbackTable)
+          .where(and(eq(feedbackTable.planId, planId), eq(feedbackTable.participantId, participantId)));
+        await tx
+          .delete(participantsTable)
+          .where(and(eq(participantsTable.id, participantId), eq(participantsTable.planId, planId)));
+      });
+      return;
+    } catch (err) {
+      throw new PersistenceError("Failed to remove participant.", err);
+    }
+  }
+  memParticipants.set(
+    planId,
+    (memParticipants.get(planId) ?? []).filter((p) => p.id !== participantId),
+  );
+  memFeedback.set(
+    planId,
+    (memFeedback.get(planId) ?? []).filter((f) => f.participantId !== participantId),
+  );
+  for (const [hash, id] of mem.participantTokens) {
+    if (id === participantId) mem.participantTokens.delete(hash);
+  }
 }

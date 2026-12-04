@@ -5,6 +5,13 @@ import { MVP_PROVIDER_REGISTRY } from "@/providers/types";
 export async function GET() {
   const storageMode = await getStorageMode();
 
+  if (storageMode === "misconfigured") {
+    return NextResponse.json(
+      { ok: false, product: "Rally", storageMode, error: "DATABASE_URL is not set in production." },
+      { status: 503 },
+    );
+  }
+
   if (storageMode === "postgres_unavailable") {
     return NextResponse.json(
       {

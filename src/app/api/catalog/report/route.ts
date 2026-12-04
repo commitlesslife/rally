@@ -1,18 +1,13 @@
 import { NextResponse } from "next/server";
 import { recordCatalogReport } from "@/data/store";
 import { handleRouteError } from "@/lib/api-errors";
-import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { checkRateLimit, getClientIp, tooManyRequests } from "@/lib/rate-limit";
 import { reportSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
-  const rl = checkRateLimit(`report:${ip}`, 30);
-  if (!rl.allowed) {
-    return NextResponse.json(
-      { error: "Too many reports submitted. Please try again shortly." },
-      { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } },
-    );
-  }
+  const rl = await checkRateLimit(`report:${ip}`, 30);
+  if (!rl.allowed) return tooManyRequests("Too many reports submitted. Please try again shortly.", rl);
 
   let body: unknown;
   try {

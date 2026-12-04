@@ -6,6 +6,9 @@ import {
   timestamp,
   jsonb,
   index,
+  primaryKey,
+  uniqueIndex,
+  doublePrecision,
 } from "drizzle-orm/pg-core";
 
 export const cities = pgTable("cities", {
@@ -26,6 +29,8 @@ export const localities = pgTable("localities", {
   name: text("name").notNull(),
   areaType: text("area_type").notNull(), // "neighborhood" | "landmark" | "hub"
   provenanceNote: text("provenance_note").notNull(),
+  lat: doublePrecision("lat"),
+  lng: doublePrecision("lng"),
 });
 
 export const sources = pgTable("sources", {
@@ -102,6 +107,8 @@ export const activities = pgTable(
     destinationId: text("destination_id").references(() => destinations.id, {
       onDelete: "set null",
     }),
+    lat: doublePrecision("lat"),
+    lng: doublePrecision("lng"),
     startAt: timestamp("start_at", { withTimezone: true }),
     endAt: timestamp("end_at", { withTimezone: true }),
     recurringScheduleText: text("recurring_schedule_text"),
@@ -179,6 +186,8 @@ export const participants = pgTable(
       .notNull()
       .references(() => plans.id, { onDelete: "cascade" }),
     displayLabel: text("display_label").notNull(),
+    // SHA-256 of the participant's private token (lets them edit/leave/vote).
+    tokenHash: text("token_hash"),
     isHost: boolean("is_host").notNull().default(false),
     mood: text("mood"),
     interestTagIds: jsonb("interest_tag_ids").$type<string[]>().notNull().default([]),
@@ -188,7 +197,10 @@ export const participants = pgTable(
     joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
-  (table) => [index("participants_plan_id_idx").on(table.planId)],
+  (table) => [
+    index("participants_plan_id_idx").on(table.planId),
+    uniqueIndex("participants_token_hash_idx").on(table.tokenHash),
+  ],
 );
 
 export const feedback = pgTable(
@@ -208,7 +220,11 @@ export const feedback = pgTable(
     reasonCode: text("reason_code"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("feedback_plan_activity_idx").on(table.planId, table.activityId)],
+  (table) => [
+    index("feedback_plan_activity_idx").on(table.planId, table.activityId),
+    // One vote per participant per activity (a new vote replaces the old one).
+    uniqueIndex("feedback_one_vote_idx").on(table.planId, table.participantId, table.activityId),
+  ],
 );
 
 export const catalogReports = pgTable("catalog_reports", {
@@ -222,3 +238,57 @@ export const catalogReports = pgTable("catalog_reports", {
   resolvedAt: timestamp("resolved_at", { withTimezone: true }),
   resolutionNote: text("resolution_note"),
 });
+
+/** Fixed-window rate-limit counters (shared across serverless instances). */
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    key: text("key").notNull(),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (table) => [primaryKey({ columns: [table.key, table.windowStart] })],
+);
+
+/** Precomputed origin-locality → activity travel times (minutes) per mode. */
+export const travelTimes = pgTable(
+  "travel_times",
+  {
+    originLocalityId: text("origin_locality_id")
+      .notNull()
+      .references(() => localities.id, { onDelete: "cascade" }),
+    activityId: text("activity_id")
+      .notNull()
+      .references(() => activities.id, { onDelete: "cascade" }),
+    mode: text("mode").notNull(), // "cab_auto" | "two_wheeler" | "walking" | "metro_bus"
+    minutes: integer("minutes").notNull(),
+    distanceMeters: integer("distance_meters"),
+    source: text("source").notNull(), // e.g. "valhalla_osm"
+    computedAt: timestamp("computed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.originLocalityId, table.activityId, table.mode] }),
+  ],
+);
+
+/** Raw records pulled from open datasets, awaiting admin review before entering the catalog. */
+export const catalogCandidates = pgTable(
+  "catalog_candidates",
+  {
+    id: text("id").primaryKey(), // e.g. "osm:node/123"
+    sourceId: text("source_id").notNull(), // e.g. "src_osm"
+    sourceLicense: text("source_license").notNull(),
+    name: text("name").notNull(),
+    suggestedCategoryId: text("suggested_category_id"),
+    rawTags: jsonb("raw_tags").$type<Record<string, string>>().notNull(),
+    lat: doublePrecision("lat").notNull(),
+    lng: doublePrecision("lng").notNull(),
+    website: text("website"),
+    openingHours: text("opening_hours"),
+    feeTag: text("fee_tag"),
+    status: text("status").notNull().default("pending"), // "pending" | "promoted" | "rejected"
+    promotedActivityId: text("promoted_activity_id"),
+    importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("catalog_candidates_status_idx").on(table.status)],
+);
