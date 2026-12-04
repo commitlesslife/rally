@@ -17,7 +17,7 @@ const QUERIES: Record<string, string> = {
   loc_banjara_hills: "Banjara Hills, Hyderabad, Telangana",
   loc_madhapur: "Madhapur, Hyderabad, Telangana",
   loc_kondapur: "Kondapur, Hyderabad, Telangana",
-  loc_tank_bund: "Hussain Sagar, Hyderabad, Telangana",
+  loc_tank_bund: "Tank Bund Road, Hyderabad",
   loc_old_city: "Charminar, Hyderabad, Telangana",
   loc_secunderabad: "Secunderabad, Telangana",
   loc_sainikpuri: "Sainikpuri, Hyderabad",

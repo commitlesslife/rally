@@ -1,6 +1,6 @@
 {
   "attribution": "© OpenStreetMap contributors (ODbL), via Nominatim",
-  "generatedAt": "2026-12-04T16:07:34.511Z",
+  "generatedAt": "2026-12-04T16:47:34.050Z",
   "points": {
     "loc_gachibowli": {
       "lat": 17.4436222,
@@ -38,11 +38,11 @@
       "osmId": 2237665097
     },
     "loc_tank_bund": {
-      "lat": 17.4229113,
-      "lng": 78.475421,
-      "displayName": "Hussain Sagar, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Khairatabad mandal, Hyderabad, Telangana, 500080, India",
-      "osmType": "relation",
-      "osmId": 2833155
+      "lat": 17.4154124,
+      "lng": 78.4796279,
+      "displayName": "Tank Bund Road, Gagan Mahal, Kavadiguda, Ward 90 Kavadiguda, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Himayatnagar mandal, Hyderabad, Telangana, 500063, India",
+      "osmType": "way",
+      "osmId": 313222139
     },
     "loc_old_city": {
       "lat": 17.3616024,

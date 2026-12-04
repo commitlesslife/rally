@@ -10,7 +10,7 @@
  *     ghcr.io/valhalla/valhalla-scripted:latest
  *
  * Stored minutes are free-flow; peak-hour congestion is applied at query time
- * (src/domain/travel.ts). Metro/bus is not computed here (needs GTFS + OTP).
+ * (src/domain/travel.ts). Metro/bus comes from compute-transit-matrix.ts (GTFS).
  */
 import { and, isNotNull } from "drizzle-orm";
 import { getDb, getPool } from "@/db";

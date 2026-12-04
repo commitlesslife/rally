@@ -59,5 +59,6 @@ export async function getTravelAdjustedCatalog(
     profile,
     outingStart: constraints.outingStart,
     matrixMinutes: matrix,
+    matrixIsTimetabled: profile === "metro_bus",
   });
 }

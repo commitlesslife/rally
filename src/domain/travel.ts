@@ -17,6 +17,8 @@ export interface LatLng {
 
 export const TRAVEL_SOURCE = {
   matrix: "road_network_osm",
+  /** Door-to-door metro/bus times from HMRL + TGSRTC GTFS timetables. */
+  transit: "gtfs_hmrl_tgsrtc",
   distance: "distance_estimate",
 } as const;
 
@@ -74,15 +76,20 @@ export interface TravelContext {
   origin: LatLng | null;
   profile: TravelProfile;
   outingStart: Date;
-  /** Free-flow minutes from the precomputed matrix, keyed by activity id. */
+  /** Precomputed minutes keyed by activity id (road: free-flow; transit: timetabled). */
   matrixMinutes: Map<string, number>;
+  /**
+   * True when matrix values come from timetables (metro/bus). Those already
+   * reflect the scheduled departure, so no extra peak factor is applied.
+   */
+  matrixIsTimetabled?: boolean;
 }
 
 export function applyTravelEstimates(
   catalog: CatalogActivity[],
   ctx: TravelContext,
 ): CatalogActivity[] {
-  const factor = congestionMultiplier(ctx.profile, ctx.outingStart);
+  const factor = ctx.matrixIsTimetabled ? 1 : congestionMultiplier(ctx.profile, ctx.outingStart);
   return catalog.map((a) => {
     if (a.kind === "destination_activity") return a;
 
@@ -91,7 +98,7 @@ export function applyTravelEstimates(
       return {
         ...a,
         approxTravelMinutes: Math.max(1, Math.round(matrix * factor)),
-        travelEstimateSource: TRAVEL_SOURCE.matrix,
+        travelEstimateSource: ctx.matrixIsTimetabled ? TRAVEL_SOURCE.transit : TRAVEL_SOURCE.matrix,
       };
     }
     if (ctx.origin && a.lat !== null && a.lng !== null) {
