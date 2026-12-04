@@ -17,7 +17,10 @@
     "db:seed": "tsx src/scripts/seed-import.ts --mode=demo",
     "db:seed:demo": "tsx src/scripts/seed-import.ts --mode=demo",
     "db:seed:pilot": "tsx src/scripts/seed-import.ts --mode=pilot",
-    "db:cleanup": "tsx src/scripts/cleanup-expired.ts"
+    "db:cleanup": "tsx src/scripts/cleanup-expired.ts",
+    "import:osm": "tsx src/scripts/import-osm.ts",
+    "travel:matrix": "tsx src/scripts/compute-travel-matrix.ts",
+    "geo:seed": "tsx src/scripts/geocode-seed.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.44.0",
