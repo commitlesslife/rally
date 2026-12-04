@@ -5,6 +5,7 @@ export default defineConfig({
   out: "./src/db/migrations",
   dialect: "postgresql",
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? "postgresql://rally:rally_dev_password@localhost:5432/rally",
+    // Migrations need a direct (session) connection, not the transaction pooler.
+    url: process.env.DIRECT_DATABASE_URL ?? process.env.DATABASE_URL ?? "postgresql://rally:rally_dev_password@localhost:5432/rally",
   },
 });

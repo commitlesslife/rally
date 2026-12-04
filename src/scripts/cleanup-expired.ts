@@ -1,27 +1,14 @@
-import { lt, or, eq } from "drizzle-orm";
-import { getDb, getPool } from "@/db";
-import { plans, participants } from "@/db/schema";
+import { getPool } from "@/db";
+import { purgeExpiredData } from "@/data/cleanup";
 
 async function main() {
-  const db = getDb();
-  if (!db) {
+  if (!process.env.DATABASE_URL) {
     console.error("DATABASE_URL is not configured.");
     process.exit(1);
   }
-
-  const now = new Date();
-  const deletedPlans = await db
-    .delete(plans)
-    .where(or(lt(plans.expiresAt, now), eq(plans.status, "deleted")))
-    .returning({ id: plans.id });
-
-  const deletedParticipants = await db
-    .delete(participants)
-    .where(lt(participants.deletedAt, now))
-    .returning({ id: participants.id });
-
+  const r = await purgeExpiredData();
   console.log(
-    `Cleanup complete: removed ${deletedPlans.length} expired/deleted plans and ${deletedParticipants.length} soft-deleted participant records.`,
+    `Cleanup complete: ${r.plans} plans, ${r.participants} participants, ${r.rateLimitRows} rate-limit rows removed.`,
   );
   await getPool()?.end();
 }
