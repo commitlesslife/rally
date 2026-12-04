@@ -1,5 +1,6 @@
 "use client";
 
+import { planSession } from "@/lib/client-session";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
@@ -46,6 +47,7 @@ export function PlanSetupForm({
   const router = useRouter();
 
   const [outingScope, setOutingScope] = useState<"local" | "day_trip">("local");
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [originLocalityId, setOriginLocalityId] = useState<string | null>(
     "loc_gachibowli",
   );
@@ -106,6 +108,10 @@ export function PlanSetupForm({
 
   async function submitPlan(destination: "lobby" | "results") {
     setErrorMsg(null);
+    if (!ageConfirmed) {
+      setErrorMsg("Please confirm you are 18 or older. Rally is for adults only.");
+      return;
+    }
     if (originLabel.trim().length < 2) {
       setErrorMsg("Choose a starting neighborhood or type a landmark.");
       return;
@@ -135,12 +141,14 @@ export function PlanSetupForm({
           hostLabel: "You",
           hostInterests,
           hostMood,
+          ageConfirmed: true,
         }),
       });
 
       const data = (await res.json()) as {
         shareToken?: string;
         hostToken?: string;
+        hostParticipantToken?: string | null;
         error?: string;
       };
 
@@ -151,7 +159,10 @@ export function PlanSetupForm({
       }
 
       if (data.hostToken) {
-        sessionStorage.setItem(`rally_host_${data.shareToken}`, data.hostToken);
+        planSession.setHostToken(data.shareToken, data.hostToken);
+      }
+      if (data.hostParticipantToken) {
+        planSession.setParticipantToken(data.shareToken, data.hostParticipantToken);
       }
 
       if (destination === "results" || groupSize === 1) {
@@ -617,6 +628,19 @@ export function PlanSetupForm({
           })}
         </div>
       </section>
+
+
+      <label className="flex items-start gap-3 rounded-xl border border-[#DDD5C7] bg-[#FFFBF4] px-4 py-3 text-sm text-[#24212B]">
+        <input
+          type="checkbox"
+          checked={ageConfirmed}
+          onChange={(e) => setAgeConfirmed(e.target.checked)}
+          className="mt-0.5 h-4 w-4 accent-[#1F5C46]"
+        />
+        <span>
+          I confirm I am <strong>18 or older</strong>. Rally is for adults only.
+        </span>
+      </label>
 
       {errorMsg && (
         <div

@@ -1,5 +1,6 @@
 "use client";
 
+import { planSession } from "@/lib/client-session";
 import React, { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -67,6 +68,8 @@ export default function GroupLobbyPage() {
   const [submitting, setSubmitting] = useState(false);
   const [joinedMessage, setJoinedMessage] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [me, setMe] = useState<{ displayLabel: string; isHost: boolean } | null>(null);
 
   const loadPlan = useCallback(async () => {
     try {
@@ -86,11 +89,47 @@ export default function GroupLobbyPage() {
     }
   }, [shareToken]);
 
+  const loadMe = useCallback(async () => {
+    const token = planSession.getParticipantToken(shareToken);
+    if (!token) {
+      setMe(null);
+      return;
+    }
+    const res = await fetch(`/api/plans/${shareToken}/participants/me`, {
+      headers: { "x-participant-token": token },
+    });
+    if (res.ok) {
+      setMe((await res.json()) as { displayLabel: string; isHost: boolean });
+    } else if (res.status === 403) {
+      planSession.setParticipantToken(shareToken, null);
+      setMe(null);
+    }
+  }, [shareToken]);
+
   useEffect(() => {
-    const storedHost = sessionStorage.getItem(`rally_host_${shareToken}`);
-    setHostToken(storedHost);
+    setHostToken(planSession.getHostToken(shareToken));
     loadPlan();
-  }, [shareToken, loadPlan]);
+    loadMe();
+    // Keep the lobby live while people join.
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") loadPlan();
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [shareToken, loadPlan, loadMe]);
+
+  async function handleLeavePlan() {
+    const token = planSession.getParticipantToken(shareToken);
+    if (!token) return;
+    const res = await fetch(`/api/plans/${shareToken}/participants/me`, {
+      method: "DELETE",
+      headers: { "x-participant-token": token },
+    });
+    if (res.ok) {
+      planSession.setParticipantToken(shareToken, null);
+      setMe(null);
+      await loadPlan();
+    }
+  }
 
   async function handleCopyInvite() {
     const url = window.location.href;
@@ -145,6 +184,10 @@ export default function GroupLobbyPage() {
       setErrorMsg("Enter a temporary nickname (e.g. Asha or Guest 2).");
       return;
     }
+    if (!ageConfirmed) {
+      setErrorMsg("Please confirm you are 18 or older. Rally is for adults only.");
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -158,6 +201,7 @@ export default function GroupLobbyPage() {
           mustHaveTagIds: selectedMustHaves,
           avoidTagIds: selectedAvoids,
           optionalHintText: hintText.trim() || null,
+          ageConfirmed: true,
         }),
       });
       if (!res.ok) {
@@ -165,7 +209,14 @@ export default function GroupLobbyPage() {
         setErrorMsg(err.error ?? "Could not save preferences.");
         return;
       }
+      const joined = (await res.json()) as { participantToken?: string };
+      // The first person to join from this device "owns" it (can vote, edit, leave).
+      if (joined.participantToken && !planSession.getParticipantToken(shareToken)) {
+        planSession.setParticipantToken(shareToken, joined.participantToken);
+        await loadMe();
+      }
       setJoinedMessage(`Added ${nickname.trim()} to the group!`);
+      setAgeConfirmed(false);
       setNickname("");
       setMood(null);
       setSelectedInterests([]);
@@ -187,7 +238,7 @@ export default function GroupLobbyPage() {
       headers: { "x-host-token": hostToken },
     });
     if (res.ok) {
-      sessionStorage.removeItem(`rally_host_${shareToken}`);
+      planSession.clear(shareToken);
       router.push("/");
     }
   }
@@ -503,6 +554,36 @@ export default function GroupLobbyPage() {
               {errorMsg}
             </div>
           )}
+
+          {me && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DDD5C7] bg-white px-4 py-3 text-sm">
+              <span>
+                You are in this plan as <strong>{me.displayLabel}</strong>
+                {me.isHost ? " (host)" : ""}. Use the form only to add someone without a phone.
+              </span>
+              {!me.isHost && (
+                <button
+                  type="button"
+                  onClick={handleLeavePlan}
+                  className="rounded-lg border border-[#DDD5C7] px-3 py-1 text-xs font-medium text-[#8E2318]"
+                >
+                  Leave plan
+                </button>
+              )}
+            </div>
+          )}
+
+          <label className="flex items-start gap-3 rounded-xl border border-[#DDD5C7] bg-[#FFFBF4] px-4 py-3 text-sm text-[#24212B]">
+            <input
+              type="checkbox"
+              checked={ageConfirmed}
+              onChange={(e) => setAgeConfirmed(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[#1F5C46]"
+            />
+            <span>
+              I confirm I am <strong>18 or older</strong>. Rally is for adults only.
+            </span>
+          </label>
 
           {joinedMessage && (
             <div
