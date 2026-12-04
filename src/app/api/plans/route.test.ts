@@ -241,6 +241,40 @@ describe("Plans API seam lifecycle & hardening", () => {
     expect(rejoin.status).toBe(201);
   });
 
+  it("computes travel time from the plan's starting locality", async () => {
+    const travelTo = async (originLocalityId: string, activityId: string) => {
+      const plan = await createTestPlan({
+        originLocalityId,
+        groupSize: 1,
+        maxTravelMinutes: 240,
+        durationMinutes: 480,
+        budgetAmountPaise: 1_000_000,
+        brokeMode: false,
+        includeUnconfirmedPrices: true,
+        hostInterests: ["tag_monuments", "tag_chai_bakery", "tag_walks"],
+        // Saturday 11:00 IST: off-peak
+        outingStart: "2027-01-09T11:00:00+05:30",
+      });
+      const res = await getRecommendations(
+        req(`/api/plans/${plan.shareToken}/recommendations`),
+        params(plan.shareToken),
+      );
+      const body = (await res.json()) as {
+        featured: { activity: { id: string; approxTravelMinutes: number | null; travelEstimateSource: string | null } } | null;
+        alternates: Array<{ activity: { id: string; approxTravelMinutes: number | null; travelEstimateSource: string | null } }>;
+      };
+      const all = [body.featured, ...body.alternates].filter(Boolean).map((r) => r!.activity);
+      return all.find((a) => a.id === activityId);
+    };
+
+    const fromOldCity = await travelTo("loc_old_city", "act_charminar_chai");
+    const fromGachibowli = await travelTo("loc_gachibowli", "act_charminar_chai");
+    expect(fromOldCity?.travelEstimateSource).toBe("distance_estimate");
+    expect(fromGachibowli?.travelEstimateSource).toBe("distance_estimate");
+    expect(fromOldCity!.approxTravelMinutes!).toBeLessThan(15);
+    expect(fromGachibowli!.approxTravelMinutes!).toBeGreaterThan(40);
+  });
+
   it("refuses the in-memory store in production unless explicitly allowed", async () => {
     const env = process.env as Record<string, string | undefined>;
     const prevEnv = env.NODE_ENV;

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getPlanByShareToken, listCatalogActivities } from "@/data/store";
+import { getPlanByShareToken } from "@/data/store";
+import { getTravelAdjustedCatalog } from "@/data/travel";
 import { generateRecommendations } from "@/domain/ranking";
 import { handleRouteError } from "@/lib/api-errors";
 
@@ -17,7 +18,7 @@ export async function POST(
       );
     }
 
-    const catalog = await listCatalogActivities(record.plan.constraints.cityId);
+    const catalog = await getTravelAdjustedCatalog(record.plan.constraints);
     const result = generateRecommendations(
       catalog,
       record.plan.constraints,
