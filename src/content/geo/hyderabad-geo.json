@@ -1,0 +1,125 @@
+{
+  "attribution": "© OpenStreetMap contributors (ODbL), via Nominatim",
+  "generatedAt": "2026-12-04T16:07:34.511Z",
+  "points": {
+    "loc_gachibowli": {
+      "lat": 17.4436222,
+      "lng": 78.3519638,
+      "displayName": "Gachibowli, Ward 105 Gachibowli, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Serilingampalle mandal, Ranga Reddy, Telangana, 500032, India",
+      "osmType": "node",
+      "osmId": 701232038
+    },
+    "loc_jubilee_hills": {
+      "lat": 17.4308362,
+      "lng": 78.4102882,
+      "displayName": "Jubilee Hills, Ward 95 Jubilee Hills, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Shaikpet mandal, Hyderabad, Telangana, 500033, India",
+      "osmType": "node",
+      "osmId": 2926946740
+    },
+    "loc_banjara_hills": {
+      "lat": 17.4177464,
+      "lng": 78.4399014,
+      "displayName": "Banjara Hills, Ward 92 Venkateshwara Colony, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Shaikpet mandal, Hyderabad, Telangana, 500034, India",
+      "osmType": "node",
+      "osmId": 1986351715
+    },
+    "loc_madhapur": {
+      "lat": 17.4408924,
+      "lng": 78.3916304,
+      "displayName": "Madhapur, Ward 104 Kondapur, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Serilingampalle mandal, Ranga Reddy, Telangana, 500081, India",
+      "osmType": "node",
+      "osmId": 349267516
+    },
+    "loc_kondapur": {
+      "lat": 17.4587912,
+      "lng": 78.3730556,
+      "displayName": "Kondapur, Ward 107 Madhapur, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Serilingampalle mandal, Ranga Reddy, Telangana, 500084, India",
+      "osmType": "node",
+      "osmId": 2237665097
+    },
+    "loc_tank_bund": {
+      "lat": 17.4229113,
+      "lng": 78.475421,
+      "displayName": "Hussain Sagar, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Khairatabad mandal, Hyderabad, Telangana, 500080, India",
+      "osmType": "relation",
+      "osmId": 2833155
+    },
+    "loc_old_city": {
+      "lat": 17.3616024,
+      "lng": 78.4746421,
+      "displayName": "Charminar, Charminar Circle, Laad Bazaar, Khilwat, Ward 49 Ghansi Bazar, Greater Hyderabad Municipal Corporation South Zone, Hyderabad, Bahadurpura mandal, Hyderabad, Telangana, 500002, India",
+      "osmType": "way",
+      "osmId": 238186115
+    },
+    "loc_secunderabad": {
+      "lat": 17.4337246,
+      "lng": 78.5006827,
+      "displayName": "Secunderabad, Hyderabad, Telangana, 500003, India",
+      "osmType": "node",
+      "osmId": 2460862103
+    },
+    "loc_sainikpuri": {
+      "lat": 17.4892154,
+      "lng": 78.5424889,
+      "displayName": "Sainikpuri, Ward 1 Kapra, Greater Hyderabad Municipal Corporation East Zone, Hyderabad, Kapra mandal, Medchal–Malkajgiri, Telangana, 500094, India",
+      "osmType": "node",
+      "osmId": 2924400682
+    },
+    "loc_begumpet": {
+      "lat": 17.446195,
+      "lng": 78.463016,
+      "displayName": "Begumpet, Ward 149 Begumpet, Greater Hyderabad Municipal Corporation North Zone, Hyderabad, Balanagar mandal, Medchal–Malkajgiri, Telangana, 500016, India",
+      "osmType": "node",
+      "osmId": 1986350814
+    },
+    "ven_kbr_park": {
+      "lat": 17.4201773,
+      "lng": 78.4205231,
+      "displayName": "Kasu Brahmananda Reddy National Park, Banjara Hills Road Number 14, BN Reddy Colony, Banjara Hills, Ward 92 Venkateshwara Colony, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Shaikpet mandal, Hyderabad, Telangana, 500073, India",
+      "osmType": "way",
+      "osmId": 28268610
+    },
+    "ven_lamakaan": {
+      "lat": 17.4209144,
+      "lng": 78.4473634,
+      "displayName": "Lamakaan, Road No 1, Vimal Nagar, Banjara Hills, Ward 92 Venkateshwara Colony, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Shaikpet mandal, Hyderabad, Telangana, 500034, India",
+      "osmType": "way",
+      "osmId": 202655141
+    },
+    "ven_shilparamam": {
+      "lat": 17.4514663,
+      "lng": 78.3774635,
+      "displayName": "Shilparamam, Kothaguda, Ward 104 Kondapur, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Serilingampalle mandal, Ranga Reddy, Telangana, 500084, India",
+      "osmType": "way",
+      "osmId": 29251806
+    },
+    "ven_salar_jung": {
+      "lat": 17.371392,
+      "lng": 78.4801498,
+      "displayName": "Salar Jung Museum, Darul Shifa Road, Dar-Ul-Shifa, Purani Haveli, Ward 32 Patthergatti, Greater Hyderabad Municipal Corporation South Zone, Hyderabad, Charminar mandal, Hyderabad, Telangana, 500005, India",
+      "osmType": "way",
+      "osmId": 238284090
+    },
+    "ven_golconda": {
+      "lat": 17.3833665,
+      "lng": 78.4010991,
+      "displayName": "Golconda Fort, Commoner Stairs, Bada Bazaar, Golconda, Ward 66 Langar Houz, Greater Hyderabad Municipal Corporation Central Zone, Hyderabad, Golconda mandal, Hyderabad, Telangana, 500008, India",
+      "osmType": "relation",
+      "osmId": 9128913
+    },
+    "ven_nimrah_charminar": {
+      "lat": 17.3616024,
+      "lng": 78.4746421,
+      "displayName": "Charminar, Charminar Circle, Laad Bazaar, Khilwat, Ward 49 Ghansi Bazar, Greater Hyderabad Municipal Corporation South Zone, Hyderabad, Bahadurpura mandal, Hyderabad, Telangana, 500002, India",
+      "osmType": "way",
+      "osmId": 238186115
+    },
+    "ven_durgam_cheruvu": {
+      "lat": 17.4310553,
+      "lng": 78.3897305,
+      "displayName": "Durgam Cheruvu, Ward 104 Kondapur, Greater Hyderabad Municipal Corporation West Zone, Hyderabad, Serilingampalle mandal, Ranga Reddy, Telangana, India",
+      "osmType": "way",
+      "osmId": 28131043
+    }
+  }
+}

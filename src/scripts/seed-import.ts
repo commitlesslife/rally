@@ -17,6 +17,7 @@ import {
   type SeedSource,
 } from "@/content/seed/hyderabad-catalog";
 import { validateCatalogSeed } from "./seed-validate";
+import { seedPoint } from "@/content/geo";
 
 export type CatalogSeedMode = "demo" | "pilot";
 
@@ -77,13 +78,15 @@ export async function runSeedImport(options: {
   for (const loc of HYDERABAD_LOCALITIES) {
     await db
       .insert(localities)
-      .values(loc)
+      .values({ ...loc, ...(seedPoint(loc.id) ?? {}) })
       .onConflictDoUpdate({
         target: localities.id,
         set: {
           name: loc.name,
           areaType: loc.areaType,
           provenanceNote: loc.provenanceNote,
+          lat: seedPoint(loc.id)?.lat ?? null,
+          lng: seedPoint(loc.id)?.lng ?? null,
         },
       });
   }
@@ -155,6 +158,8 @@ export async function runSeedImport(options: {
         moodTags: a.moodTags,
         avoidConflicts: a.avoidConflicts ?? [],
         venueId: a.venueId,
+        lat: seedPoint(a.venueId)?.lat ?? null,
+        lng: seedPoint(a.venueId)?.lng ?? null,
         cityId: a.cityId,
         localityId: a.localityId,
         destinationId: a.destinationId,
@@ -191,6 +196,8 @@ export async function runSeedImport(options: {
           title: a.title,
           shortSummary: a.shortSummary,
           avoidConflicts: a.avoidConflicts ?? [],
+          lat: seedPoint(a.venueId)?.lat ?? null,
+          lng: seedPoint(a.venueId)?.lng ?? null,
           dataStatus: a.dataStatus,
           checkedAt: new Date(a.checkedAt),
           validUntil: a.validUntil ? new Date(a.validUntil) : null,
