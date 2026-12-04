@@ -153,6 +153,7 @@ export async function runSeedImport(options: {
         categoryId: a.categoryId,
         tagIds: a.tagIds,
         moodTags: a.moodTags,
+        avoidConflicts: a.avoidConflicts ?? [],
         venueId: a.venueId,
         cityId: a.cityId,
         localityId: a.localityId,
@@ -189,6 +190,7 @@ export async function runSeedImport(options: {
         set: {
           title: a.title,
           shortSummary: a.shortSummary,
+          avoidConflicts: a.avoidConflicts ?? [],
           dataStatus: a.dataStatus,
           checkedAt: new Date(a.checkedAt),
           validUntil: a.validUntil ? new Date(a.validUntil) : null,

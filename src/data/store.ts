@@ -66,17 +66,50 @@ export interface StoredFeedback {
   createdAt: Date;
 }
 
-// Ephemeral in-memory store ONLY used when DATABASE_URL is absent (memory_demo mode)
-const memPlans = new Map<string, StoredPlan>();
-const memParticipants = new Map<string, StoredParticipant[]>();
-const memFeedback = new Map<string, StoredFeedback[]>();
-const memReports: Array<{
+// Ephemeral in-memory store ONLY used when DATABASE_URL is absent (memory_demo mode).
+// Kept on globalThis because Next.js may load this module once per route bundle
+// (notably in `next dev`); module-level Maps would otherwise not be shared.
+interface MemoryStore {
+  plans: Map<string, StoredPlan>;
+  participants: Map<string, StoredParticipant[]>;
+  feedback: Map<string, StoredFeedback[]>;
+  reports: StoredCatalogReport[];
+  catalog: CatalogActivity[] | null;
+}
+const globalForRally = globalThis as typeof globalThis & { __rallyMemoryStore?: MemoryStore };
+const mem: MemoryStore = (globalForRally.__rallyMemoryStore ??= {
+  plans: new Map(),
+  participants: new Map(),
+  feedback: new Map(),
+  reports: [],
+  catalog: null,
+});
+const memPlans = mem.plans;
+const memParticipants = mem.participants;
+const memFeedback = mem.feedback;
+export interface StoredCatalogReport {
   id: string;
   activityId: string;
   fieldName: string;
   note: string | null;
   createdAt: Date;
-}> = [];
+  resolvedAt: Date | null;
+  resolutionNote: string | null;
+}
+
+const memReports = mem.reports;
+
+/** Memory-mode internals, exposed for the admin data layer only. */
+export function getMemoryState() {
+  mem.catalog ??= seedActivitiesToDomain();
+  return {
+    catalog: mem.catalog,
+    plans: memPlans,
+    participants: memParticipants,
+    feedback: memFeedback,
+    reports: memReports,
+  };
+}
 
 function seedActivitiesToDomain(): CatalogActivity[] {
   const sourceMap = new Map(SEED_SOURCES.map((s) => [s.id, s]));
@@ -170,9 +203,6 @@ export async function listCatalogActivities(cityId: string): Promise<CatalogActi
       const srcMap = new Map(srcs.map((s) => [s.id, s]));
       const locMap = new Map(locs.map((l) => [l.id, l.name]));
       const destMap = new Map(dests.map((d) => [d.id, d.name]));
-      const seedConflictMap = new Map(
-        SEED_ACTIVITIES.map((s) => [s.id, s.avoidConflicts ?? []]),
-      );
 
       return rows.map((r) => {
         const src = srcMap.get(r.sourceId);
@@ -191,7 +221,7 @@ export async function listCatalogActivities(cityId: string): Promise<CatalogActi
           categoryId: r.categoryId,
           tagIds: r.tagIds,
           moodTags: r.moodTags,
-          avoidConflicts: seedConflictMap.get(r.id) ?? [],
+          avoidConflicts: r.avoidConflicts ?? [],
           cityId: r.cityId,
           localityId: r.localityId,
           localityName: r.localityId ? (locMap.get(r.localityId) ?? null) : null,
@@ -230,7 +260,7 @@ export async function listCatalogActivities(cityId: string): Promise<CatalogActi
     }
   }
 
-  return seedActivitiesToDomain().filter((a) => a.cityId === cityId);
+  return getMemoryState().catalog.filter((a) => a.cityId === cityId);
 }
 
 export async function createPlanRecord(
@@ -688,6 +718,8 @@ export async function recordCatalogReport(input: {
     fieldName: input.fieldName,
     note: input.note,
     createdAt: new Date(),
+    resolvedAt: null,
+    resolutionNote: null,
   });
   return { id };
 }

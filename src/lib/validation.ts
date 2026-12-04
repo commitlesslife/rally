@@ -55,3 +55,103 @@ export const reportSchema = z.object({
   fieldName: z.enum(["price", "hours", "closed", "age_rule", "link", "other"]),
   note: z.string().trim().max(300).nullable().optional(),
 });
+
+// ---------- Admin ----------
+
+const nullableInt = (max: number) => z.number().int().min(0).max(max).nullable();
+const tagList = z.array(z.string().min(1).max(64)).max(20);
+
+const adminActivityFields = {
+  title: z.string().trim().min(2).max(120),
+  shortSummary: z.string().trim().min(10).max(400),
+  categoryId: z.string().min(1).max(64),
+  tagIds: tagList,
+  moodTags: tagList,
+  avoidConflicts: tagList,
+  localityId: z.string().max(64).nullable(),
+  recurringScheduleText: z.string().trim().max(200).nullable(),
+  durationMinutes: nullableInt(2880),
+  approxTravelMinutes: nullableInt(600),
+  groupMin: nullableInt(500),
+  groupMax: nullableInt(500),
+  priceMinPaise: nullableInt(10_000_000),
+  priceMaxPaise: nullableInt(10_000_000),
+  priceUnit: z.enum(["per_person", "group_total", "free"]).nullable(),
+  mandatoryFeeNote: z.string().trim().max(200).nullable(),
+  ageMin: z.number().int().min(0).max(99).nullable(),
+  ageNote: z.string().trim().max(200).nullable(),
+  indoorOutdoor: z.enum(["indoor", "outdoor", "mixed"]).nullable(),
+  bookingRequired: z.boolean().nullable(),
+  officialUrl: z
+    .string()
+    .url()
+    .refine((u) => u.startsWith("https://") || u.startsWith("http://"), "Must be an http(s) URL"),
+  permissionStatus: z.enum(["demo_only", "permitted", "revoked"]),
+  dataStatus: z.enum(["verified_current", "source_listed", "needs_confirmation", "expired"]),
+  validUntil: z.string().datetime({ offset: true }).nullable(),
+  /** Sets checkedAt = now. */
+  markVerified: z.boolean().optional(),
+};
+
+type ProvenanceCheck = {
+  permissionStatus?: string;
+  dataStatus?: string;
+  officialUrl?: string;
+  priceMinPaise?: number | null;
+  priceMaxPaise?: number | null;
+};
+
+function checkProvenance(v: ProvenanceCheck, ctx: z.RefinementCtx) {
+  if (v.permissionStatus === "demo_only" && v.dataStatus === "verified_current") {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["dataStatus"],
+      message: "Demo-only records can never be marked verified_current.",
+    });
+  }
+  if (v.permissionStatus === "permitted" && v.officialUrl?.includes("example.org")) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["officialUrl"],
+      message: "Permitted records need a real official URL, not a placeholder.",
+    });
+  }
+  if (
+    v.priceMinPaise != null &&
+    v.priceMaxPaise != null &&
+    v.priceMinPaise > v.priceMaxPaise
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["priceMaxPaise"],
+      message: "Max price must be ≥ min price.",
+    });
+  }
+}
+
+export const adminActivityPatchSchema = z
+  .object(adminActivityFields)
+  .partial()
+  .strict()
+  .superRefine(checkProvenance);
+
+export const adminActivityCreateSchema = z
+  .object({
+    ...adminActivityFields,
+    kind: z.enum(["place", "event", "recurring_activity"]),
+    sourceId: z.string().min(1).max(64),
+    sourceLicense: z.string().trim().min(2).max(120),
+  })
+  .strict()
+  .superRefine(checkProvenance);
+
+export const adminLoginSchema = z.object({
+  password: z.string().min(1).max(256),
+});
+
+export const adminResolveReportSchema = z.object({
+  resolutionNote: z.string().trim().max(300).nullable().optional(),
+});
+
+export type AdminActivityPatch = z.infer<typeof adminActivityPatchSchema>;
+export type AdminActivityCreate = z.infer<typeof adminActivityCreateSchema>;

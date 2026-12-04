@@ -91,6 +91,7 @@ export const activities = pgTable(
     categoryId: text("category_id").notNull(),
     tagIds: jsonb("tag_ids").$type<string[]>().notNull(),
     moodTags: jsonb("mood_tags").$type<string[]>().notNull(),
+    avoidConflicts: jsonb("avoid_conflicts").$type<string[]>().notNull().default([]),
     venueId: text("venue_id").references(() => venues.id, { onDelete: "set null" }),
     cityId: text("city_id")
       .notNull()
@@ -218,4 +219,6 @@ export const catalogReports = pgTable("catalog_reports", {
   fieldName: text("field_name").notNull(), // "price" | "hours" | "closed" | "age_rule" | "link" | "other"
   note: text("note"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  resolutionNote: text("resolution_note"),
 });
