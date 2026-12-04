@@ -9,6 +9,8 @@ export type DataStatus =
 
 export interface PlanConstraints {
   cityId: string;
+  /** Known starting locality (enables real travel-time estimates). */
+  originLocalityId?: string | null;
   outingScope: OutingScope;
   originLabel: string;
   outingStart: Date;
@@ -54,6 +56,9 @@ export interface CatalogActivity {
   durationMinutes: number | null;
   approxTravelMinutes: number | null;
   travelEstimateSource: string | null;
+  /** Venue coordinates (or the locality centroid when the exact spot is unknown). */
+  lat: number | null;
+  lng: number | null;
   groupMin: number | null;
   groupMax: number | null;
   priceMinPaise: number | null;

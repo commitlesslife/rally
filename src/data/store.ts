@@ -17,6 +17,7 @@ import {
   SEED_SOURCES,
 } from "@/content/seed/hyderabad-catalog";
 import { HYDERABAD_LOCALITIES } from "@/content/taxonomy";
+import { seedPoint } from "@/content/geo";
 import type {
   CatalogActivity,
   ParticipantPreference,
@@ -160,6 +161,7 @@ function seedActivitiesToDomain(): CatalogActivity[] {
       durationMinutes: a.durationMinutes,
       approxTravelMinutes: a.approxTravelMinutes,
       travelEstimateSource: a.travelEstimateSource,
+      ...(seedPoint(a.venueId) ?? seedPoint(a.localityId) ?? { lat: null, lng: null }),
       groupMin: a.groupMin,
       groupMax: a.groupMax,
       priceMinPaise: a.priceMinPaise,
@@ -224,6 +226,7 @@ export async function listCatalogActivities(cityId: string): Promise<CatalogActi
       ]);
       const srcMap = new Map(srcs.map((s) => [s.id, s]));
       const locMap = new Map(locs.map((l) => [l.id, l.name]));
+      const locGeo = new Map(locs.map((l) => [l.id, l]));
       const destMap = new Map(dests.map((d) => [d.id, d.name]));
 
       return rows.map((r) => {
@@ -255,6 +258,8 @@ export async function listCatalogActivities(cityId: string): Promise<CatalogActi
           durationMinutes: r.durationMinutes,
           approxTravelMinutes: r.approxTravelMinutes,
           travelEstimateSource: r.travelEstimateSource,
+          lat: r.lat ?? (r.localityId ? (locGeo.get(r.localityId)?.lat ?? null) : null),
+          lng: r.lng ?? (r.localityId ? (locGeo.get(r.localityId)?.lng ?? null) : null),
           groupMin: r.groupMin,
           groupMax: r.groupMax,
           priceMinPaise: r.priceMinPaise,
@@ -445,6 +450,7 @@ export async function getPlanByShareToken(rawShareToken: string): Promise<{
           hostTokenHash: row.hostTokenHash,
           constraints: {
             cityId: row.cityId,
+            originLocalityId: row.originLocalityId,
             outingScope: row.outingScope as PlanConstraints["outingScope"],
             originLabel: row.originLabel,
             outingStart: row.outingStart,

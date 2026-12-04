@@ -250,6 +250,8 @@ export async function createActivity(input: AdminActivityCreate): Promise<{ id: 
     startAt: null,
     endAt: null,
     travelEstimateSource: rest.approxTravelMinutes !== null ? "admin_estimate" : null,
+    lat: rest.lat ?? null,
+    lng: rest.lng ?? null,
     accessibilityTags: [] as string[],
     currency: "INR" as const,
     checkedAt: now,

@@ -87,6 +87,8 @@ const adminActivityFields = {
   moodTags: tagList,
   avoidConflicts: tagList,
   localityId: z.string().max(64).nullable(),
+  lat: z.number().gte(-90).lte(90).nullable().optional(),
+  lng: z.number().gte(-180).lte(180).nullable().optional(),
   recurringScheduleText: z.string().trim().max(200).nullable(),
   durationMinutes: nullableInt(2880),
   approxTravelMinutes: nullableInt(600),

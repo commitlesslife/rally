@@ -23,6 +23,8 @@ function makeActivity(overrides: Partial<CatalogActivity>): CatalogActivity {
     durationMinutes: 90,
     approxTravelMinutes: 20,
     travelEstimateSource: "Demo estimate",
+    lat: null,
+    lng: null,
     groupMin: 1,
     groupMax: 10,
     priceMinPaise: 10000,

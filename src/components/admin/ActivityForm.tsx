@@ -20,6 +20,8 @@ export interface AdminActivity {
   avoidConflicts: string[];
   localityId: string | null;
   localityName: string | null;
+  lat: number | null;
+  lng: number | null;
   recurringScheduleText: string | null;
   durationMinutes: number | null;
   approxTravelMinutes: number | null;
@@ -57,6 +59,8 @@ type FormState = {
   moodTags: string[];
   avoidConflicts: string[];
   localityId: string;
+  lat: string;
+  lng: string;
   recurringScheduleText: string;
   durationMinutes: string;
   approxTravelMinutes: string;
@@ -93,6 +97,8 @@ function toFormState(a: AdminActivity | null, defaultSourceId: string): FormStat
     moodTags: a?.moodTags ?? [],
     avoidConflicts: a?.avoidConflicts ?? [],
     localityId: a?.localityId ?? "",
+    lat: str(a?.lat),
+    lng: str(a?.lng),
     recurringScheduleText: a?.recurringScheduleText ?? "",
     durationMinutes: str(a?.durationMinutes),
     approxTravelMinutes: str(a?.approxTravelMinutes),
@@ -124,6 +130,8 @@ function toPayload(f: FormState) {
     moodTags: f.moodTags,
     avoidConflicts: f.avoidConflicts,
     localityId: f.localityId || null,
+    lat: f.lat.trim() === "" ? null : Number(f.lat),
+    lng: f.lng.trim() === "" ? null : Number(f.lng),
     recurringScheduleText: textOrNull(f.recurringScheduleText),
     durationMinutes: intOrNull(f.durationMinutes),
     approxTravelMinutes: intOrNull(f.approxTravelMinutes),
@@ -396,6 +404,14 @@ export function ActivityForm({
           <input className={input} type="date" value={f.validUntil} onChange={(e) => set("validUntil", e.target.value)} />
         </label>
 
+        <label className={label}>
+          Latitude
+          <input className={input} type="number" step="any" value={f.lat} onChange={(e) => set("lat", e.target.value)} placeholder="17.4..." />
+        </label>
+        <label className={label}>
+          Longitude
+          <input className={input} type="number" step="any" value={f.lng} onChange={(e) => set("lng", e.target.value)} placeholder="78.4..." />
+        </label>
         <label className={`${label} sm:col-span-2`}>
           Schedule text
           <input className={input} value={f.recurringScheduleText} onChange={(e) => set("recurringScheduleText", e.target.value)} placeholder="e.g. Tue–Sun, 10:00–17:00" />
