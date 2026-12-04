@@ -82,6 +82,23 @@ export interface SeedActivity {
   dataStatus: "verified_current" | "source_listed" | "needs_confirmation" | "expired";
 }
 
+export const OSM_SOURCE_ID = "src_osm";
+
+/** Records imported from OpenStreetMap (via Overpass) and promoted by an admin. */
+export const OSM_SOURCE: SeedSource = {
+  id: OSM_SOURCE_ID,
+  providerName: "OpenStreetMap",
+  sourceType: "osm_odbl",
+  termsUrl: "https://www.openstreetmap.org/copyright",
+  allowedFields: ["name", "location", "category", "website", "opening_hours", "fee"],
+  retentionPolicy:
+    "ODbL 1.0. Keep OSM-derived records separate from other datasets (no merging/deduping with Overture/FSQ); re-check facts before marking verified.",
+  attributionText: "© OpenStreetMap contributors",
+  permissionState: "permitted",
+  checkedAt: "2026-12-04T00:00:00+05:30",
+  notes: "Imported with src/scripts/import-osm.ts into catalog_candidates, then reviewed in /admin.",
+};
+
 export const SEED_SOURCES: SeedSource[] = [
   {
     id: "src_rally_demo_hyd",
@@ -107,6 +124,7 @@ export const SEED_SOURCES: SeedSource[] = [
     checkedAt: "2026-11-18T10:00:00+05:30",
     notes: "Candidate day-trip destinations from Hyderabad (official tourism listings).",
   },
+  OSM_SOURCE,
 ];
 
 export const SEED_VENUES: SeedVenue[] = [
