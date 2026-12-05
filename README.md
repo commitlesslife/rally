@@ -47,6 +47,8 @@ Without `DATABASE_URL`, production refuses to start serving data (`storageMode: 
 | Step | Command | Notes |
 |---|---|---|
 | Pull places from OpenStreetMap | `npm run import:osm` | Parks, lakes, museums, heritage, theatres in Hyderabad go into the `/admin` → *Import queue*. Dry run: `npm run import:osm -- --out=osm.json` |
+| Pull cafes, studios, venues from Overture | `npm run import:overture` | DuckDB reads Overture's public Places data (CDLA-Permissive-2.0). Never merged with OSM rows; reject duplicates in the queue. Dry run: `-- --out=overture.json` |
+| Metro & bus times | `npm run gtfs:fetch` then `npm run travel:transit` | Public HMRL + TGSRTC GTFS, precomputed and stored (no live API). Credit both operators. |
 | Review & publish | `/admin` | Write the summary, tags, prices; promote or reject. Nothing is live until promoted. |
 | Travel times | `npm run travel:matrix` | Needs a self-hosted Valhalla (`VALHALLA_URL`); see the script header. Without it, Rally uses a labelled distance estimate from the plan's starting locality. |
 | Seed coordinates | `npm run geo:seed` | Re-geocodes seed localities/venues via Nominatim (already committed). |

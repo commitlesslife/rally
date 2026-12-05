@@ -87,7 +87,7 @@ export function Footer() {
           <p className="font-mono text-xs uppercase tracking-widest text-paper">Data credits</p>
           <p>
             Places © <a className="underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>{" "}
-            (ODbL). Contains data provided by Hyderabad Metro Rail Ltd. and TGSRTC.
+            (ODbL) and © Overture Maps Foundation. Contains data provided by Hyderabad Metro Rail Ltd. and TGSRTC.
           </p>
           <p>Music and sounds are generated live in your browser.</p>
         </div>
