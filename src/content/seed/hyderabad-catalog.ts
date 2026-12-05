@@ -1,7 +1,7 @@
 export interface SeedSource {
   id: string;
   providerName: string;
-  sourceType: "demo_fixture" | "organizer_submitted" | "official_tourism" | "osm_odbl";
+  sourceType: "demo_fixture" | "organizer_submitted" | "official_tourism" | "osm_odbl" | "overture_cdla";
   termsUrl: string | null;
   allowedFields: string[];
   retentionPolicy: string;
@@ -99,6 +99,23 @@ export const OSM_SOURCE: SeedSource = {
   notes: "Imported with src/scripts/import-osm.ts into catalog_candidates, then reviewed in /admin.",
 };
 
+export const OVERTURE_SOURCE_ID = "src_overture";
+
+/** Places imported from Overture Maps (cafes, studios, venues) and promoted by an admin. */
+export const OVERTURE_SOURCE: SeedSource = {
+  id: OVERTURE_SOURCE_ID,
+  providerName: "Overture Maps Foundation (Places)",
+  sourceType: "overture_cdla",
+  termsUrl: "https://docs.overturemaps.org/attribution/",
+  allowedFields: ["name", "location", "category", "website", "phone", "address"],
+  retentionPolicy:
+    "CDLA-Permissive-2.0 (some upstream sources Apache-2.0 / CC0-1.0; see raw_tags.source_licenses). Never merge or dedupe with OSM records; re-check facts before marking verified.",
+  attributionText: "© Overture Maps Foundation",
+  permissionState: "permitted",
+  checkedAt: "2026-12-04T00:00:00+05:30",
+  notes: "Imported with src/scripts/import-overture.ts into catalog_candidates, then reviewed in /admin.",
+};
+
 export const SEED_SOURCES: SeedSource[] = [
   {
     id: "src_rally_demo_hyd",
@@ -125,6 +142,7 @@ export const SEED_SOURCES: SeedSource[] = [
     notes: "Candidate day-trip destinations from Hyderabad (official tourism listings).",
   },
   OSM_SOURCE,
+  OVERTURE_SOURCE,
 ];
 
 export const SEED_VENUES: SeedVenue[] = [

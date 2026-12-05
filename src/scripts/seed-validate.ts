@@ -3,7 +3,7 @@ import { z } from "zod";
 export const seedSourceSchema = z.object({
   id: z.string().min(1),
   providerName: z.string().min(1),
-  sourceType: z.enum(["demo_fixture", "organizer_submitted", "official_tourism", "osm_odbl"]),
+  sourceType: z.enum(["demo_fixture", "organizer_submitted", "official_tourism", "osm_odbl", "overture_cdla"]),
   termsUrl: z.string().url().nullable(),
   allowedFields: z.array(z.string()).min(1),
   retentionPolicy: z.string().min(1),

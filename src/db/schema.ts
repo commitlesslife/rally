@@ -36,7 +36,7 @@ export const localities = pgTable("localities", {
 export const sources = pgTable("sources", {
   id: text("id").primaryKey(),
   providerName: text("provider_name").notNull(),
-  sourceType: text("source_type").notNull(), // "demo_fixture" | "organizer_submitted" | "official_tourism" | "osm_odbl"
+  sourceType: text("source_type").notNull(), // "demo_fixture" | "organizer_submitted" | "official_tourism" | "osm_odbl" | "overture_cdla"
   termsUrl: text("terms_url"),
   allowedFields: jsonb("allowed_fields").$type<string[]>().notNull(),
   retentionPolicy: text("retention_policy").notNull(),

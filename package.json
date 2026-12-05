@@ -20,7 +20,10 @@
     "db:cleanup": "tsx src/scripts/cleanup-expired.ts",
     "import:osm": "tsx src/scripts/import-osm.ts",
     "travel:matrix": "tsx src/scripts/compute-travel-matrix.ts",
-    "geo:seed": "tsx src/scripts/geocode-seed.ts"
+    "geo:seed": "tsx src/scripts/geocode-seed.ts",
+    "gtfs:fetch": "tsx src/scripts/fetch-gtfs.ts",
+    "travel:transit": "tsx src/scripts/compute-transit-matrix.ts",
+    "import:overture": "tsx src/scripts/import-overture.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.44.0",
@@ -30,10 +33,10 @@
     "pg": "^8.16.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "vaul": "^1.1.2",
     "zod": "^3.25.28"
   },
   "devDependencies": {
+    "@duckdb/node-api": "^2.0.1-r.1",
     "@eslint/eslintrc": "^3.3.1",
     "@tailwindcss/postcss": "^4.1.7",
     "@types/node": "^22.15.21",
