@@ -1,6 +1,5 @@
-import React from "react";
-import { EditorialLanding } from "@/components/EditorialLanding";
+import { Landing } from "@/ui/screens/Landing";
 
 export default function HomePage() {
-  return <EditorialLanding />;
+  return <Landing />;
 }
