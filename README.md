@@ -8,16 +8,18 @@ A mobile-first, Hyderabad-first group activity planner that turns a group's inte
 ![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
 ![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Drizzle%20ORM-4169e1?logo=postgresql&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-50%20passing-c9f25d)
+[![CI](https://github.com/sunildehru/rally/actions/workflows/ci.yml/badge.svg)](https://github.com/sunildehru/rally/actions/workflows/ci.yml)
 ![License](https://img.shields.io/badge/license-all%20rights%20reserved-ff4f8b)
 
-<!-- Promo video goes here: drag the 30-second MP4 into this spot when editing on github.com. -->
+https://github.com/user-attachments/assets/a7db0403-254f-475f-b0f7-751e9f3b5cd9
 
 ## What it does
 
 1. **Press record.** The host picks a starting area, a time, a budget, and what they're into.
 2. **Pass the mic.** Friends open a private link and add their own track: interests, mood, and anything to avoid. No accounts, no app to install.
 3. **Play the mix.** Rally drops everything that breaks someone's limits, then ranks what's left so even the hardest-to-please friend is happy. Every pick explains why it made the cut.
+
+
 
 Short on money? Flip to the **B-side**: Broke Mode puts free and cheap plans first and never pretends an unknown price is free.
 
