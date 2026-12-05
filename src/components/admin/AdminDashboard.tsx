@@ -51,7 +51,7 @@ type CatalogFilter = "all" | "stale" | "demo_only" | "permitted";
 function Stat({ label, value, warn }: { label: string; value: number | string; warn?: boolean }) {
   return (
     <div className={`rounded-xl border p-3 ${warn ? "border-[#B23A2B] bg-[#FBE9E5]" : "border-[#DDD5C7] bg-[#FFFBF4]"}`}>
-      <p className="font-mono-data text-[11px] uppercase tracking-wider text-[#59415F]">{label}</p>
+      <p className="font-mono text-[11px] uppercase tracking-wider text-[#59415F]">{label}</p>
       <p className="font-display mt-1 text-2xl font-bold">{value}</p>
     </div>
   );
@@ -132,7 +132,7 @@ export function AdminDashboard() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="font-mono-data text-xs uppercase tracking-wider text-[#59415F]">Rally admin · {o.storageMode}</p>
+          <p className="font-mono text-xs uppercase tracking-wider text-[#59415F]">Rally admin · {o.storageMode}</p>
           <h1 className="font-display text-3xl font-bold">Catalog & ops</h1>
         </div>
         <button onClick={() => void logout()} className="rounded-xl border border-[#DDD5C7] px-3 py-1.5 text-sm">
@@ -238,7 +238,7 @@ export function AdminDashboard() {
                   <tr key={a.id} className="border-t border-[#EFEAE0]">
                     <td className="px-3 py-2">
                       <p className="font-semibold">{a.title}</p>
-                      <p className="font-mono-data text-[11px] text-[#5C5666]">{a.id}</p>
+                      <p className="font-mono text-[11px] text-[#5C5666]">{a.id}</p>
                     </td>
                     <td className="px-3 py-2">{a.localityName ?? "—"}</td>
                     <td className="px-3 py-2">

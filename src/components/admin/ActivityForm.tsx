@@ -266,7 +266,7 @@ export function ActivityForm({
           {!isNew ? `Edit: ${activity.title}` : candidateId ? `Promote: ${prefill?.title ?? ""}` : "Add activity"}
         </h2>
         {!isNew && (
-          <span className="font-mono-data text-xs text-[#5C5666]">
+          <span className="font-mono text-xs text-[#5C5666]">
             {activity.id} · checked {new Date(activity.checkedAt).toLocaleDateString("en-IN")}
           </span>
         )}

@@ -37,7 +37,7 @@ export function AdminLogin() {
       onSubmit={onSubmit}
       className="mx-auto mt-16 max-w-sm space-y-4 rounded-2xl border-[1.5px] border-[#24212B] bg-[#FFFBF4] p-6"
     >
-      <p className="font-mono-data text-xs uppercase tracking-wider text-[#59415F]">Rally</p>
+      <p className="font-mono text-xs uppercase tracking-wider text-[#59415F]">Rally</p>
       <h1 className="font-display text-2xl font-bold">Admin sign in</h1>
       <label className="block text-sm font-medium">
         Password

@@ -134,7 +134,7 @@ export function ImportQueue({
               <tr key={c.id} className="border-t border-[#EFEAE0]">
                 <td className="px-3 py-2">
                   <p className="font-semibold">{c.name}</p>
-                  <p className="font-mono-data text-[11px] text-[#5C5666]">{c.id}</p>
+                  <p className="font-mono text-[11px] text-[#5C5666]">{c.id}</p>
                 </td>
                 <td className="px-3 py-2">{c.suggestedCategoryId ?? "—"}</td>
                 <td className="px-3 py-2 text-xs">
