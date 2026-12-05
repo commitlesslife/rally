@@ -7,7 +7,8 @@ services:
       POSTGRES_PASSWORD: rally_dev_password
       POSTGRES_DB: rally
     ports:
-      - "5432:5432"
+      # Local only: not reachable from other machines on your network
+      - "127.0.0.1:5432:5432"
     volumes:
       - rally_pgdata:/var/lib/postgresql/data
     healthcheck:

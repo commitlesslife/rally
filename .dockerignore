@@ -1,0 +1,23 @@
+# Never send local secrets into the Docker build context
+.env
+.env.*
+!.env.example
+
+# Installed/built on Linux inside the image instead
+node_modules
+.next
+out
+build
+coverage
+*.tsbuildinfo
+next-env.d.ts
+
+# Not needed to build or run the app
+.git
+.github
+.data
+docs/media
+npm-debug.log*
+Dockerfile
+docker-compose.yml
+.dockerignore
