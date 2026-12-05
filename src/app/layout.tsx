@@ -1,51 +1,34 @@
-import type { Metadata } from "next";
-import { Bricolage_Grotesque, DM_Sans, IBM_Plex_Mono } from "next/font/google";
-import { MotionProvider } from "@/components/MotionPrimitives";
+import type { Metadata, Viewport } from "next";
+import { Bricolage_Grotesque, Caveat, DM_Sans, Space_Mono } from "next/font/google";
+import { Providers } from "@/ui/Providers";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
+  weight: ["500", "700", "800"],
   variable: "--font-bricolage",
   display: "swap",
 });
-
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-dm-sans",
-  display: "swap",
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-ibm-mono",
-  display: "swap",
-});
+const dmSans = DM_Sans({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-dm-sans", display: "swap" });
+const spaceMono = Space_Mono({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-space-mono", display: "swap" });
+const caveat = Caveat({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-caveat", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Rally — Hyderabad Group Activity Planner",
+  title: "Rally · press record on tonight",
   description:
-    "Turn your group's interests, budget, time, and starting area in Hyderabad into a fair, practical shortlist of things to do together.",
-  robots: {
-    index: false,
-    follow: false,
-  },
+    "Make a mixtape of plans with your friends. Everyone adds what they're into; Rally finds Hyderabad plans nobody has to sit out.",
+  robots: { index: false, follow: false },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = {
+  themeColor: "#15111e",
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${bricolage.variable} ${dmSans.variable} ${ibmPlexMono.variable}`}
-    >
-      <body className="paper-grain-bg min-h-screen bg-[#F5F0E7] text-[#24212B] selection:bg-[#D6E86A] selection:text-[#24212B]">
-        <MotionProvider>{children}</MotionProvider>
+    <html lang="en" className={`${bricolage.variable} ${dmSans.variable} ${spaceMono.variable} ${caveat.variable}`}>
+      <body className="grain min-h-screen">
+        <Providers>{children}</Providers>
       </body>
     </html>
   );
