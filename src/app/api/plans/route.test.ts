@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GET as healthCheck } from "@/app/api/health/route";
 import { POST as createPlan } from "./route";
-import { GET as getPlan, DELETE as deletePlan } from "./[shareToken]/route";
+import { GET as getPlan, DELETE as deletePlan, PATCH as patchPlan } from "./[shareToken]/route";
 import { POST as joinPlan } from "./[shareToken]/participants/route";
 import {
   GET as getMe,
@@ -273,6 +273,46 @@ describe("Plans API seam lifecycle & hardening", () => {
     expect(fromGachibowli?.travelEstimateSource).toBe("distance_estimate");
     expect(fromOldCity!.approxTravelMinutes!).toBeLessThan(15);
     expect(fromGachibowli!.approxTravelMinutes!).toBeGreaterThan(40);
+  });
+
+  it("host edits: group size can't drop below who joined, and moving the outing moves the expiry", async () => {
+    const outing = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+    const plan = await createTestPlan({ groupSize: 3, outingStart: outing.toISOString() });
+    const join = await joinPlan(
+      req(`/api/plans/${plan.shareToken}/participants`, {
+        body: { displayLabel: "Guest", interestTagIds: ["tag_walks"], ageConfirmed: true },
+      }),
+      params(plan.shareToken),
+    );
+    expect(join.status).toBe(201);
+
+    const patch = (body: Record<string, unknown>) =>
+      patchPlan(
+        req(`/api/plans/${plan.shareToken}`, {
+          method: "PATCH",
+          body,
+          headers: { "x-host-token": plan.hostToken },
+        }),
+        params(plan.shareToken),
+      );
+
+    // Host + 1 guest have joined: group size 1 is too small, 2 is fine.
+    expect((await patch({ groupSize: 1 })).status).toBe(409);
+    expect((await patch({ groupSize: 2 })).status).toBe(200);
+
+    // Expiry follows the outing: 24h after the new time (within the 7-day cap).
+    const later = new Date(outing.getTime() + 24 * 60 * 60 * 1000);
+    const moved = await patch({ outingStart: later.toISOString() });
+    expect(moved.status).toBe(200);
+    const movedJson = (await moved.json()) as { expiresAt: string };
+    expect(new Date(movedJson.expiresAt).getTime()).toBe(later.getTime() + 24 * 60 * 60 * 1000);
+
+    const got = await getPlan(req(`/api/plans/${plan.shareToken}`, { method: "GET" }), params(plan.shareToken));
+    expect(((await got.json()) as { expiresAt: string }).expiresAt).toBe(movedJson.expiresAt);
+
+    // An outing time whose 24h window has already passed is rejected.
+    const past = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+    expect((await patch({ outingStart: past.toISOString() })).status).toBe(400);
   });
 
   it("refuses the in-memory store in production unless explicitly allowed", async () => {

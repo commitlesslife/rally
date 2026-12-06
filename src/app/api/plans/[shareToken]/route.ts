@@ -86,12 +86,22 @@ export async function PATCH(
     if (result.forbidden) {
       return NextResponse.json({ error: "Invalid host token" }, { status: 403 });
     }
+    if (result.error === "group_too_small") {
+      return NextResponse.json(
+        { error: "More people have already joined than that group size." },
+        { status: 409 },
+      );
+    }
+    if (result.error === "outing_passed") {
+      return NextResponse.json({ error: "That outing time has already passed." }, { status: 400 });
+    }
     if (!result.updated) {
       return NextResponse.json({ error: "Plan not found or expired" }, { status: 404 });
     }
 
     return NextResponse.json({
       ok: true,
+      expiresAt: result.updated.expiresAt.toISOString(),
       constraints: {
         ...result.updated.constraints,
         outingStart: result.updated.constraints.outingStart.toISOString(),

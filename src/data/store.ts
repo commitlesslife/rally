@@ -606,7 +606,11 @@ export async function updatePlanConstraints(
   rawShareToken: string,
   rawHostToken: string,
   patch: Partial<PlanConstraints>,
-): Promise<{ updated: StoredPlan | null; forbidden: boolean }> {
+): Promise<{
+  updated: StoredPlan | null;
+  forbidden: boolean;
+  error?: "group_too_small" | "outing_passed";
+}> {
   const existing = await getPlanByShareToken(rawShareToken);
   if (!existing) return { updated: null, forbidden: false };
 
@@ -614,10 +618,27 @@ export async function updatePlanConstraints(
     return { updated: null, forbidden: true };
   }
 
+  // Can't shrink the group below the people who already joined.
+  if (patch.groupSize !== undefined && patch.groupSize < existing.participants.length) {
+    return { updated: null, forbidden: false, error: "group_too_small" };
+  }
+
   const merged: PlanConstraints = {
     ...existing.plan.constraints,
     ...patch,
   };
+
+  // Moving the outing moves the promised deletion time ("24h after the outing"),
+  // still capped by the maximum age counted from when the plan was created.
+  const outingMoved =
+    patch.outingStart !== undefined &&
+    patch.outingStart.getTime() !== existing.plan.constraints.outingStart.getTime();
+  const expiresAt = outingMoved
+    ? computePlanExpiresAt(merged.outingStart, existing.plan.createdAt)
+    : existing.plan.expiresAt;
+  if (outingMoved && expiresAt.getTime() <= Date.now()) {
+    return { updated: null, forbidden: false, error: "outing_passed" };
+  }
 
   if (shouldUsePostgres()) {
     const db = getDb();
@@ -637,6 +658,7 @@ export async function updatePlanConstraints(
           brokeMode: merged.brokeMode,
           includeUnconfirmedPrices: merged.includeUnconfirmedPrices,
           outingStart: merged.outingStart,
+          expiresAt,
         })
         .where(eq(plansTable.id, existing.plan.id));
     } catch (err) {
@@ -647,6 +669,7 @@ export async function updatePlanConstraints(
     const memPlan = memPlans.get(tokenHash);
     if (memPlan) {
       memPlan.constraints = merged;
+      memPlan.expiresAt = expiresAt;
     }
   }
 
@@ -654,6 +677,7 @@ export async function updatePlanConstraints(
     updated: {
       ...existing.plan,
       constraints: merged,
+      expiresAt,
     },
     forbidden: false,
   };
