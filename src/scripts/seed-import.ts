@@ -182,6 +182,7 @@ export async function runSeedImport(options: {
         indoorOutdoor: a.indoorOutdoor,
         bookingRequired: a.bookingRequired,
         officialUrl: a.officialUrl,
+        brandKey: a.brandKey ?? null,
         sourceId: a.sourceId,
         sourceRecordId: a.sourceRecordId,
         sourceLicense: a.sourceLicense,

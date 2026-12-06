@@ -81,6 +81,13 @@ const tagList = z.array(z.string().min(1).max(64)).max(20);
 
 const adminActivityFields = {
   title: z.string().trim().min(2).max(120),
+  /** Outlets of one brand share a key, e.g. "starbucks". Lowercase letters, digits, underscores. */
+  brandKey: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9_]{2,40}$/, "Use lowercase letters, digits and underscores")
+    .nullable()
+    .optional(),
   shortSummary: z.string().trim().min(10).max(400),
   categoryId: z.string().min(1).max(64),
   tagIds: tagList,

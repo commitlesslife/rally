@@ -129,6 +129,8 @@ export const activities = pgTable(
     indoorOutdoor: text("indoor_outdoor"), // "indoor" | "outdoor" | "mixed" | null
     bookingRequired: boolean("booking_required"),
     officialUrl: text("official_url").notNull(),
+    // Outlets of one brand share this key; ranking shows only the nearest eligible one.
+    brandKey: text("brand_key"),
     sourceId: text("source_id")
       .notNull()
       .references(() => sources.id),

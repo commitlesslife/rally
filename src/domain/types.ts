@@ -72,6 +72,11 @@ export interface CatalogActivity {
   indoorOutdoor: "indoor" | "outdoor" | "mixed" | null;
   bookingRequired: boolean | null;
   officialUrl: string;
+  /**
+   * Shared key for outlets of one brand (e.g. "starbucks", "karachi_bakery").
+   * Only the nearest eligible outlet of a brand is recommended to a group.
+   */
+  brandKey?: string | null;
   sourceId: string;
   sourceName: string;
   sourceAttribution: string;

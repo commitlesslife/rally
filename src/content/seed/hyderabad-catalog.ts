@@ -73,6 +73,8 @@ export interface SeedActivity {
   indoorOutdoor: "indoor" | "outdoor" | "mixed" | null;
   bookingRequired: boolean | null;
   officialUrl: string;
+  /** Outlets of one brand share this key (only the nearest is recommended). */
+  brandKey?: string | null;
   sourceId: string;
   sourceRecordId: string;
   sourceLicense: string;

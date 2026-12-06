@@ -311,18 +311,45 @@ function diversifyTopResults(
   return selected;
 }
 
+/**
+ * Keep only the nearest outlet of each brand (by travel time from the plan's
+ * starting area). Runs after the eligibility filter, so an outlet that breaks
+ * someone's limits never hides a farther one that works. Unknown travel time
+ * counts as farthest; ties keep the first. Activities without a brandKey pass.
+ */
+export function nearestOutletPerBrand<T extends { activity: CatalogActivity }>(
+  candidates: T[],
+  alreadyShownBrands: ReadonlySet<string> = new Set(),
+): T[] {
+  const best = new Map<string, T>();
+  const minutes = (c: T) => c.activity.approxTravelMinutes ?? Number.POSITIVE_INFINITY;
+  for (const c of candidates) {
+    const key = c.activity.brandKey;
+    if (!key || alreadyShownBrands.has(key)) continue;
+    const current = best.get(key);
+    if (!current || minutes(c) < minutes(current)) best.set(key, c);
+  }
+  return candidates.filter((c) => {
+    const key = c.activity.brandKey;
+    if (!key) return true;
+    return !alreadyShownBrands.has(key) && best.get(key) === c;
+  });
+}
+
 export function generateRecommendations(
   activities: CatalogActivity[],
   plan: PlanConstraints,
   participants: ParticipantPreference[],
   now: Date = new Date(),
 ): RecommendationResult {
-  const { eligible, needsConfirmation, blockers } = filterEligibleActivities(
-    activities,
-    plan,
-    participants,
-    now,
+  const filtered = filterEligibleActivities(activities, plan, participants, now);
+  const { blockers } = filtered;
+  const eligible = nearestOutletPerBrand(filtered.eligible);
+  const shownBrands = new Set(
+    eligible.map((c) => c.activity.brandKey).filter((k): k is string => Boolean(k)),
   );
+  // A brand already recommended doesn't reappear under "needs confirmation".
+  const needsConfirmation = nearestOutletPerBrand(filtered.needsConfirmation, shownBrands);
 
   const rankedEligible = diversifyTopResults(
     rankCandidateList(eligible, plan, participants),

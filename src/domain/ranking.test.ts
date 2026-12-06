@@ -306,6 +306,27 @@ describe("Rally deterministic domain engine (acceptance scenarios)", () => {
     expect(res.blockers.some((b) => b.code === "must_have")).toBe(true);
   });
 
+  it("11. Shows only the nearest eligible outlet of a brand", () => {
+    const outlet = (id: string, minutes: number, extra: Partial<CatalogActivity> = {}) =>
+      makeActivity({ id, brandKey: "starbucks", categoryId: "food_drink", tagIds: ["tag_casual_cafes"],
+        approxTravelMinutes: minutes, ...extra });
+    const near = outlet("sb_near", 10);
+    const far = outlet("sb_far", 30);
+    const other = makeActivity({ id: "park", approxTravelMinutes: 25 });
+
+    const res = generateRecommendations([far, near, other], makePlan(), []);
+    const ids = [res.featured?.activity.id, ...res.alternates.map((a) => a.activity.id)];
+    expect(ids).toContain("sb_near");
+    expect(ids).not.toContain("sb_far");
+    expect(ids).toContain("park");
+
+    // A nearer outlet that breaks the budget must not hide a farther one that fits.
+    const pricey = outlet("sb_pricey", 5, { priceMinPaise: 90000, priceMaxPaise: 90000 });
+    const res2 = generateRecommendations([pricey, far], makePlan({ budgetAmountPaise: 50000 }), []);
+    const ids2 = [res2.featured?.activity.id, ...res2.alternates.map((a) => a.activity.id)];
+    expect(ids2).toEqual(["sb_far"]);
+  });
+
   it("10. 'Why it fits' counts everyone who matched, not only strong fits", () => {
     const park = makeActivity({ id: "park", tagIds: ["tag_walks", "tag_quiet_gardens"] });
     const person = (id: string, interestTagIds: string[]): ParticipantPreference => ({
