@@ -24,6 +24,10 @@ export const viewport: Viewport = {
   themeColor: "#15111e",
 };
 
+// Render per request so Next can stamp each page's scripts with the CSP nonce
+// set in src/middleware.ts (prerendered pages would carry no nonce and break).
+export const dynamic = "force-dynamic";
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${bricolage.variable} ${dmSans.variable} ${spaceMono.variable} ${caveat.variable}`}>
