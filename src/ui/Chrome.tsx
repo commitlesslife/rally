@@ -92,6 +92,20 @@ export function Footer() {
           <p>Music and sounds are generated live in your browser.</p>
         </div>
       </div>
+      <nav
+        aria-label="Fine print"
+        className="mx-auto flex max-w-6xl flex-wrap gap-x-5 gap-y-2 px-4 pb-10 font-mono text-xs uppercase tracking-widest text-fog"
+      >
+        <Link href="/privacy" className="hover:text-paper">
+          Privacy
+        </Link>
+        <Link href="/terms" className="hover:text-paper">
+          Terms
+        </Link>
+        <Link href="/credits" className="hover:text-paper">
+          Data &amp; credits
+        </Link>
+      </nav>
     </footer>
   );
 }
