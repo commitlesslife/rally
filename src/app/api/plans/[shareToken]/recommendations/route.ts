@@ -3,11 +3,16 @@ import { getPlanByShareToken } from "@/data/store";
 import { getTravelAdjustedCatalog } from "@/data/travel";
 import { generateRecommendations } from "@/domain/ranking";
 import { handleRouteError } from "@/lib/api-errors";
+import { checkRateLimit, getClientIp, tooManyRequests } from "@/lib/rate-limit";
 
 export async function POST(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ shareToken: string }> },
 ) {
+  // Each call runs the full ranking: cap it so a share link can't be used to burn CPU/DB.
+  const rl = await checkRateLimit(`recommendations:${getClientIp(request)}`, 40);
+  if (!rl.allowed) return tooManyRequests("Too many remixes. Give it a moment.", rl);
+
   try {
     const { shareToken } = await context.params;
     const record = await getPlanByShareToken(shareToken);

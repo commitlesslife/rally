@@ -13,11 +13,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Admin is not enabled." }, { status: 404 });
   }
 
-  const rl = await checkRateLimit(`admin_login:${getClientIp(request)}`, 5);
-  if (!rl.allowed) {
+  // Per-IP limit plus a global cap (guessing from many IPs still hits a wall).
+  // Both fail closed: if the counter store is down, admin login waits.
+  const rl = await checkRateLimit(`admin_login:${getClientIp(request)}`, 5, 60_000, { failClosed: true });
+  const global = rl.allowed
+    ? await checkRateLimit("admin_login:global", 30, 15 * 60_000, { failClosed: true })
+    : rl;
+  if (!rl.allowed || !global.allowed) {
     return NextResponse.json(
       { error: "Too many login attempts. Try again shortly." },
-      { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } },
+      {
+        status: 429,
+        headers: { "Retry-After": String(Math.max(rl.retryAfterSeconds, global.retryAfterSeconds)) },
+      },
     );
   }
 
