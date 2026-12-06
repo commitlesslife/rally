@@ -151,10 +151,21 @@ function buildExplanations(
     .slice(0, 3)
     .map((id) => TAG_LABEL_MAP.get(id) ?? id);
 
-  const strongCount = participantFits.filter((p) => p.band === "Strong fit").length;
+  // Count the people who actually matched at least one of the listed interests
+  // (not just "Strong fit" bands, which made "across 1" read wrong when all matched).
+  const total = participantFits.length;
+  const matchedCount = participantFits.filter((p) => p.matchedTagIds.length > 0).length;
+  const forWhom =
+    total <= 1
+      ? "you"
+      : matchedCount === total
+        ? total === 2
+          ? "both of you"
+          : `all ${total} of you`
+        : `${matchedCount} of ${total} in your group`;
   const whyItFits =
     matchedLabels.length > 0
-      ? `Matches ${matchedLabels.join(", ")} across ${strongCount || participantFits.length} in your group.`
+      ? `Matches ${matchedLabels.join(", ")} for ${forWhom}.`
       : `Balanced ${activity.kind.replace("_", " ")} option within your time and ${plan.brokeMode ? "Broke Mode " : ""}budget limits.`;
 
   // Honest trade-off

@@ -305,4 +305,38 @@ describe("Rally deterministic domain engine (acceptance scenarios)", () => {
     );
     expect(res.blockers.some((b) => b.code === "must_have")).toBe(true);
   });
+
+  it("10. 'Why it fits' counts everyone who matched, not only strong fits", () => {
+    const park = makeActivity({ id: "park", tagIds: ["tag_walks", "tag_quiet_gardens"] });
+    const person = (id: string, interestTagIds: string[]): ParticipantPreference => ({
+      id,
+      displayLabel: id,
+      isHost: id === "Asha",
+      mood: null,
+      interestTagIds,
+      mustHaveTagIds: [],
+      avoidTagIds: [],
+    });
+
+    // All three like park walks; only Asha also likes quiet gardens (so only she is a strong fit).
+    const allMatch = generateRecommendations([park], makePlan({ groupSize: 3 }), [
+      person("Asha", ["tag_walks", "tag_quiet_gardens"]),
+      person("Ravi", ["tag_walks", "tag_monuments", "tag_heritage_walk"]),
+      person("Zoya", ["tag_walks", "tag_live_music", "tag_board_games"]),
+    ]);
+    expect(allMatch.featured?.whyItFits).toMatch(/for all 3 of you\.$/);
+
+    const someMatch = generateRecommendations([park], makePlan({ groupSize: 3 }), [
+      person("Asha", ["tag_walks"]),
+      person("Ravi", ["tag_monuments"]),
+      person("Zoya", ["tag_board_games"]),
+    ]);
+    expect(someMatch.featured?.whyItFits).toMatch(/for 1 of 3 in your group\.$/);
+
+    const pair = generateRecommendations([park], makePlan({ groupSize: 2 }), [
+      person("Asha", ["tag_walks"]),
+      person("Ravi", ["tag_quiet_gardens"]),
+    ]);
+    expect(pair.featured?.whyItFits).toMatch(/for both of you\.$/);
+  });
 });
