@@ -7,11 +7,19 @@ const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 
 /**
  * Admin access is disabled unless ADMIN_PASSWORD is set (min 12 chars).
- * The session cookie is signed with ADMIN_SESSION_SECRET (falls back to the
- * password so a single env var is enough for local use).
+ * The session cookie is signed with ADMIN_SESSION_SECRET. Locally it may fall
+ * back to the password so one env var is enough; in production a separate
+ * secret (16+ chars, different from the password) is required, so a leaked
+ * password alone can't be used to forge long-lived session cookies.
  */
 export function isAdminEnabled(): boolean {
-  return (process.env.ADMIN_PASSWORD?.trim().length ?? 0) >= 12;
+  const password = process.env.ADMIN_PASSWORD?.trim() ?? "";
+  if (password.length < 12) return false;
+  if (process.env.NODE_ENV === "production") {
+    const secret = process.env.ADMIN_SESSION_SECRET?.trim() ?? "";
+    if (secret.length < 16 || secret === password) return false;
+  }
+  return true;
 }
 
 function sessionSecret(): string {

@@ -69,6 +69,43 @@ describe("admin session", () => {
     expect((await login(json({ password: "short" }))).status).toBe(404);
     process.env.ADMIN_PASSWORD = PASSWORD;
   });
+
+  it("in production, needs a separate session secret before admin turns on", async () => {
+    const env = process.env as Record<string, string | undefined>;
+    const prev = { node: env.NODE_ENV, secret: env.ADMIN_SESSION_SECRET, demo: env.ALLOW_MEMORY_DEMO };
+    env.NODE_ENV = "production";
+    // No database in tests: allow the demo store, otherwise login (correctly) fails closed with 429.
+    env.ALLOW_MEMORY_DEMO = "true";
+    try {
+      delete env.ADMIN_SESSION_SECRET;
+      expect((await login(json({ password: PASSWORD }))).status).toBe(404);
+      env.ADMIN_SESSION_SECRET = PASSWORD; // same as the password: not allowed
+      expect((await login(json({ password: PASSWORD }))).status).toBe(404);
+      env.ADMIN_SESSION_SECRET = "a-separate-long-random-secret";
+      expect((await login(json({ password: PASSWORD }))).status).toBe(200);
+    } finally {
+      env.NODE_ENV = prev.node;
+      if (prev.demo === undefined) delete env.ALLOW_MEMORY_DEMO;
+      else env.ALLOW_MEMORY_DEMO = prev.demo;
+      if (prev.secret === undefined) delete env.ADMIN_SESSION_SECRET;
+      else env.ADMIN_SESSION_SECRET = prev.secret;
+    }
+  });
+});
+
+describe("health check", () => {
+  it("shows only ok + storage mode publicly, details to signed-in admins", async () => {
+    const { GET: health } = await import("@/app/api/health/route");
+    const pub = (await (await health()).json()) as Record<string, unknown>;
+    expect(pub.ok).toBe(true);
+    expect(pub.storageMode).toBe("memory_demo");
+    expect(pub).not.toHaveProperty("providers");
+    expect(pub).not.toHaveProperty("catalogCount");
+    signIn();
+    const admin = (await (await health()).json()) as Record<string, unknown>;
+    expect(admin).toHaveProperty("providers");
+    expect(admin).toHaveProperty("catalogCount");
+  });
 });
 
 describe("admin API (memory mode)", () => {
