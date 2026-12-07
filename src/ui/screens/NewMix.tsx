@@ -9,16 +9,17 @@ import { Cassette } from "../Cassette";
 import { Header } from "../Chrome";
 import { Chip, DeckButton, Sticker, Switch } from "../controls";
 import { MOOD_EMOJI, TAG_EMOJI, TRAVEL_MODES } from "../content";
+import { type MessageKey, useI18n } from "../i18n";
 import { useSound } from "../sound/SoundProvider";
 import { useToast } from "../Toasts";
 
-const STEP_TITLES = ["Who's on this tape?", "Where's it starting?", "When does it drop?", "What's the budget?", "Your tracks"];
+const STEP_TITLES: MessageKey[] = ["new.step0", "new.step1", "new.step2", "new.step3", "new.step4"];
 
 const TIME_SLOTS = [
-  { id: "09:00", label: "Morning", emoji: "🌤" },
-  { id: "13:00", label: "Afternoon", emoji: "☀️" },
-  { id: "17:00", label: "Evening", emoji: "🌇" },
-  { id: "20:00", label: "Night", emoji: "🌙" },
+  { id: "09:00", label: "new.morning" as MessageKey, emoji: "🌤" },
+  { id: "13:00", label: "new.afternoon" as MessageKey, emoji: "☀️" },
+  { id: "17:00", label: "new.evening" as MessageKey, emoji: "🌇" },
+  { id: "20:00", label: "new.night" as MessageKey, emoji: "🌙" },
 ];
 
 function istDateKey(d: Date): string {
@@ -26,22 +27,22 @@ function istDateKey(d: Date): string {
 }
 
 function nextDays(n: number) {
-  const out: Array<{ key: string; label: string; sub: string }> = [];
+  const out: Array<{ key: string; index: number; date: Date }> = [];
   const now = new Date();
   for (let i = 0; i < n; i++) {
-    const d = new Date(now.getTime() + i * 86_400_000);
-    const key = istDateKey(d);
-    const label = i === 0 ? "Today" : i === 1 ? "Tomorrow" : d.toLocaleDateString("en-IN", { weekday: "short", timeZone: "Asia/Kolkata" });
-    const sub = d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
-    out.push({ key, label, sub });
+    const date = new Date(now.getTime() + i * 86_400_000);
+    out.push({ key: istDateKey(date), index: i, date });
   }
   return out;
 }
 
+const LOCALE = { en: "en-IN", te: "te-IN", hi: "hi-IN" } as const;
+
 function TapeProgress({ step, total }: { step: number; total: number }) {
+  const { t } = useI18n();
   const p = step / (total - 1);
   return (
-    <div className="flex items-center gap-3" aria-label={`Step ${step + 1} of ${total}`}>
+    <div className="flex items-center gap-3" aria-label={t("new.stepOf", { n: step + 1, total })}>
       <span className="h-5 w-5 rounded-full border-4 border-paper" aria-hidden />
       <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-night-3">
         <motion.div
@@ -62,7 +63,16 @@ export function NewMix() {
   const router = useRouter();
   const { sfx } = useSound();
   const { toast } = useToast();
+  const { t, label, lang } = useI18n();
   const days = useMemo(() => nextDays(7), []);
+  const dayLabel = (d: { index: number; date: Date }) =>
+    d.index === 0
+      ? t("new.today")
+      : d.index === 1
+        ? t("new.tomorrow")
+        : d.date.toLocaleDateString(LOCALE[lang], { weekday: "short", timeZone: "Asia/Kolkata" });
+  const daySub = (d: { date: Date }) =>
+    d.date.toLocaleDateString(LOCALE[lang], { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
@@ -91,16 +101,16 @@ export function NewMix() {
   const durations =
     scope === "local"
       ? [
-          { v: 120, l: "2 hrs" },
-          { v: 180, l: "3 hrs" },
-          { v: 240, l: "4 hrs" },
-          { v: 360, l: "6 hrs" },
-          { v: 480, l: "All day" },
+          { v: 120, l: t("new.hrs", { n: 2 }) },
+          { v: 180, l: t("new.hrs", { n: 3 }) },
+          { v: 240, l: t("new.hrs", { n: 4 }) },
+          { v: 360, l: t("new.hrs", { n: 6 }) },
+          { v: 480, l: t("new.allDay") },
         ]
       : [
-          { v: 600, l: "Day trip" },
-          { v: 1440, l: "1 night" },
-          { v: 2880, l: "2 nights" },
+          { v: 600, l: t("new.dayTrip") },
+          { v: 1440, l: t("new.oneNight") },
+          { v: 2880, l: t("new.twoNights") },
         ];
 
   const todayKey = days[0]!.key;
@@ -108,10 +118,10 @@ export function NewMix() {
   const slotPast = (slot: string) => dateKey === todayKey && Number(slot.slice(0, 2)) <= nowIstHour;
 
   function canAdvance(): string | null {
-    if (step === 1 && !localityId) return "Pick where you're starting from.";
-    if (step === 2 && slotPast(time)) return "That time has already passed today.";
-    if (step === 4 && interests.length === 0) return "Add at least one track you're into.";
-    if (step === 4 && !adult) return "Rally is 18+. Please confirm.";
+    if (step === 1 && !localityId) return t("new.errPlace");
+    if (step === 2 && slotPast(time)) return t("new.errPast");
+    if (step === 4 && interests.length === 0) return t("new.errInterest");
+    if (step === 4 && !adult) return t("common.adultError");
     return null;
   }
 
@@ -182,7 +192,7 @@ export function NewMix() {
     } catch (err) {
       setRecording(false);
       sfx("error");
-      toast({ title: "Tape jammed", body: err instanceof Error ? err.message : "Try again.", tone: "danger", emoji: "📼" });
+      toast({ title: t("new.jammed"), body: err instanceof Error ? err.message : t("new.tryAgain"), tone: "danger", emoji: "📼" });
     }
   }
 
@@ -202,21 +212,21 @@ export function NewMix() {
               exit={{ opacity: 0, x: dir * -60, rotate: dir * -1.5 }}
               transition={{ type: "spring", stiffness: 260, damping: 26 }}
             >
-              <p className="font-mono text-xs uppercase tracking-widest text-magenta">Track {String(step + 1).padStart(2, "0")}</p>
-              <h1 className="mt-1 text-4xl font-extrabold sm:text-5xl">{STEP_TITLES[step]}</h1>
+              <p className="font-mono text-xs uppercase tracking-widest text-magenta">{t("new.track", { n: String(step + 1).padStart(2, "0") })}</p>
+              <h1 className="mt-1 text-4xl font-extrabold sm:text-5xl">{t(STEP_TITLES[step]!)}</h1>
 
               {step === 0 && (
                 <div className="mt-8 space-y-8">
                   <div>
-                    <p className="text-fog">How many people, including you?</p>
+                    <p className="text-fog">{t("new.howMany")}</p>
                     <div className="mt-4 flex items-center gap-4">
-                      <DeckButton variant="ghost" aria-label="Fewer people" sound="click" onClick={() => setGroupSize((g) => Math.max(1, g - 1))}>
+                      <DeckButton variant="ghost" aria-label={t("new.fewer")} sound="click" onClick={() => setGroupSize((g) => Math.max(1, g - 1))}>
                         −
                       </DeckButton>
                       <motion.span key={groupSize} initial={{ scale: 1.4 }} animate={{ scale: 1 }} className="w-20 text-center font-display text-6xl font-extrabold">
                         {groupSize}
                       </motion.span>
-                      <DeckButton variant="ghost" aria-label="More people" sound="click" onClick={() => setGroupSize((g) => Math.min(12, g + 1))}>
+                      <DeckButton variant="ghost" aria-label={t("new.more")} sound="click" onClick={() => setGroupSize((g) => Math.min(12, g + 1))}>
                         +
                       </DeckButton>
                     </div>
@@ -233,10 +243,10 @@ export function NewMix() {
                         </motion.span>
                       ))}
                     </div>
-                    {groupSize === 1 && <p className="hand mt-3 text-2xl text-lime">a solo mixtape. respect.</p>}
+                    {groupSize === 1 && <p className="hand mt-3 text-2xl text-lime">{t("new.solo")}</p>}
                   </div>
                   <label className="block">
-                    <span className="text-fog">What should your friends call you?</span>
+                    <span className="text-fog">{t("new.callYou")}</span>
                     <input
                       value={hostLabel}
                       onChange={(e) => setHostLabel(e.target.value)}
@@ -252,8 +262,8 @@ export function NewMix() {
                 <div className="mt-8 space-y-8">
                   <div className="grid grid-cols-2 gap-3">
                     {[
-                      { v: "local" as const, t: "In the city", s: "Side A · a few hours", e: "🏙" },
-                      { v: "day_trip" as const, t: "Road trip", s: "Side B · out of town", e: "🛣" },
+                      { v: "local" as const, t: t("new.inCity"), s: t("new.inCitySub"), e: "🏙" },
+                      { v: "day_trip" as const, t: t("new.roadTrip"), s: t("new.roadTripSub"), e: "🛣" },
                     ].map((o) => (
                       <button
                         key={o.v}
@@ -275,7 +285,7 @@ export function NewMix() {
                     ))}
                   </div>
                   <div>
-                    <p className="text-fog">Where is everyone starting from?</p>
+                    <p className="text-fog">{t("new.startFrom")}</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       {HYDERABAD_LOCALITIES.map((l) => (
                         <Chip key={l.id} selected={localityId === l.id} onToggle={() => setLocalityId(localityId === l.id ? null : l.id)} emoji="📍" tone="cyan">
@@ -287,21 +297,21 @@ export function NewMix() {
                   {scope === "local" && (
                     <>
                       <div>
-                        <p className="text-fog">Getting around by</p>
+                        <p className="text-fog">{t("new.gettingAround")}</p>
                         <div className="mt-3 flex flex-wrap gap-2">
                           {TRAVEL_MODES.map((m) => (
                             <Chip key={m.id} selected={travelMode === m.id} onToggle={() => setTravelMode(m.id)} emoji={m.emoji} tone="lime">
-                              {m.label}
+                              {t(`travel.${m.id}` as MessageKey)}
                             </Chip>
                           ))}
                         </div>
                       </div>
                       <div>
-                        <p className="text-fog">Longest you&apos;ll travel</p>
+                        <p className="text-fog">{t("new.maxTravel")}</p>
                         <div className="mt-3 flex flex-wrap gap-2">
                           {[20, 30, 45, 60, 90].map((m) => (
                             <Chip key={m} selected={maxTravel === m} onToggle={() => setMaxTravel(m)} tone="tangerine">
-                              {m} min
+                              {t("new.minutes", { n: m })}
                             </Chip>
                           ))}
                         </div>
@@ -325,34 +335,34 @@ export function NewMix() {
                         }}
                         className={`deck-key min-w-20 shrink-0 rounded-2xl px-3 py-3 text-center ${dateKey === d.key ? "bg-magenta text-night" : "bg-night-2"}`}
                       >
-                        <span className="block font-display font-bold">{d.label}</span>
-                        <span className="text-xs opacity-75">{d.sub}</span>
+                        <span className="block font-display font-bold">{dayLabel(d)}</span>
+                        <span className="text-xs opacity-75">{daySub(d)}</span>
                       </button>
                     ))}
                   </div>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    {TIME_SLOTS.map((t) => (
+                    {TIME_SLOTS.map((slot) => (
                       <button
-                        key={t.id}
+                        key={slot.id}
                         type="button"
-                        disabled={slotPast(t.id)}
-                        aria-pressed={time === t.id}
+                        disabled={slotPast(slot.id)}
+                        aria-pressed={time === slot.id}
                         onClick={() => {
                           sfx("click");
-                          setTime(t.id);
+                          setTime(slot.id);
                         }}
-                        className={`deck-key rounded-2xl p-3 text-left ${time === t.id ? "bg-paper text-ink" : "bg-night-2"}`}
+                        className={`deck-key rounded-2xl p-3 text-left ${time === slot.id ? "bg-paper text-ink" : "bg-night-2"}`}
                       >
                         <span className="text-2xl" aria-hidden>
-                          {t.emoji}
+                          {slot.emoji}
                         </span>
-                        <span className="mt-1 block font-bold">{t.label}</span>
-                        <span className="font-mono text-xs opacity-70">from {t.id}</span>
+                        <span className="mt-1 block font-bold">{t(slot.label)}</span>
+                        <span className="font-mono text-xs opacity-70">{t("new.from", { t: slot.id })}</span>
                       </button>
                     ))}
                   </div>
                   <div>
-                    <p className="text-fog">How long have you got?</p>
+                    <p className="text-fog">{t("new.howLong")}</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       {durations.map((d) => (
                         <Chip key={d.v} selected={duration === d.v} onToggle={() => setDuration(d.v)} tone="lime">
@@ -378,9 +388,9 @@ export function NewMix() {
                   </motion.div>
                   <div className="panel p-5">
                     <div className="flex items-baseline justify-between">
-                      <span className="text-fog">{budgetMode === "per_person" ? "Per person" : "For the whole group"}</span>
+                      <span className="text-fog">{budgetMode === "per_person" ? t("new.perPerson") : t("new.wholeGroup")}</span>
                       <motion.span key={budget} initial={{ y: -8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="font-display text-5xl font-extrabold">
-                        {budget === 0 ? "Free only" : `₹${budget.toLocaleString("en-IN")}`}
+                        {budget === 0 ? t("new.freeOnly") : `₹${budget.toLocaleString("en-IN")}`}
                       </motion.span>
                     </div>
                     <input
@@ -393,13 +403,13 @@ export function NewMix() {
                         setBudget(Number(e.target.value));
                         sfx("tick");
                       }}
-                      aria-label="Budget"
+                      aria-label={t("new.budget")}
                       className="mt-4 w-full accent-magenta"
                     />
                     <div className="mt-4 flex gap-2">
                       {(["per_person", "group_total"] as const).map((m) => (
                         <Chip key={m} selected={budgetMode === m} onToggle={() => { setBudgetMode(m); setBudget(m === "per_person" ? 500 : 2000); }} tone="cyan">
-                          {m === "per_person" ? "Per person" : "Group total"}
+                          {m === "per_person" ? t("new.perPerson") : t("new.groupTotal")}
                         </Chip>
                       ))}
                     </div>
@@ -411,50 +421,48 @@ export function NewMix() {
                       if (v) {
                         sfx("rewind");
                         if (budgetMode === "per_person" && budget > 300) setBudget(300);
-                        toast({ title: "Flipped to the B-side", body: "Free & cheap plans play first.", emoji: "📼", tone: "tangerine", silent: true });
+                        toast({ title: t("new.brokeToast"), body: t("new.brokeToastBody"), emoji: "📼", tone: "tangerine", silent: true });
                       }
                     }}
-                    label="Broke Mode"
-                    hint="Free and cheap first. Unknown prices never count as free."
+                    label={t("new.broke")}
+                    hint={t("new.brokeHint")}
                   />
-                  <Switch checked={transportIncluded} onChange={setTransportIncluded} label="Budget includes getting there" hint="Count autos & tickets inside the budget." />
-                  <Switch checked={unconfirmed} onChange={setUnconfirmed} label="Show places with unconfirmed prices" hint="They'll be clearly marked." />
+                  <Switch checked={transportIncluded} onChange={setTransportIncluded} label={t("new.transport")} hint={t("new.transportHint")} />
+                  <Switch checked={unconfirmed} onChange={setUnconfirmed} label={t("new.unconfirmed")} hint={t("new.unconfirmedHint")} />
                 </div>
               )}
 
               {step === 4 && (
                 <div className="mt-8 space-y-8">
                   <div>
-                    <p className="text-fog">Pick up to 5 things you&apos;re into. Your friends add theirs next.</p>
+                    <p className="text-fog">{t("new.pickInterests")}</p>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      {INTEREST_TAGS.map((t) => (
+                      {INTEREST_TAGS.map((tag) => (
                         <Chip
-                          key={t.id}
-                          selected={interests.includes(t.id)}
+                          key={tag.id}
+                          selected={interests.includes(tag.id)}
                           disabled={interests.length >= 5}
-                          emoji={TAG_EMOJI[t.id]}
-                          onToggle={() => setInterests((prev) => (prev.includes(t.id) ? prev.filter((x) => x !== t.id) : [...prev, t.id]))}
+                          emoji={TAG_EMOJI[tag.id]}
+                          onToggle={() => setInterests((prev) => (prev.includes(tag.id) ? prev.filter((x) => x !== tag.id) : [...prev, tag.id]))}
                         >
-                          {t.label.en}
+                          {label(tag.label)}
                         </Chip>
                       ))}
                     </div>
                   </div>
                   <div>
-                    <p className="text-fog">Today&apos;s mood</p>
+                    <p className="text-fog">{t("new.mood")}</p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       {MOOD_OPTIONS.map((m) => (
                         <Chip key={m.id} selected={mood === m.id} onToggle={() => setMood(mood === m.id ? null : m.id)} emoji={MOOD_EMOJI[m.id]} tone="lime">
-                          {m.label.en}
+                          {label(m.label)}
                         </Chip>
                       ))}
                     </div>
                   </div>
                   <label className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-night-line bg-night-2 p-4">
                     <input type="checkbox" checked={adult} onChange={(e) => { setAdult(e.target.checked); sfx("click"); }} className="mt-1 h-5 w-5 accent-lime" />
-                    <span>
-                      I&apos;m <strong>18 or older</strong>. Rally is for adults only.
-                    </span>
+                    <span>{t("common.adult")}</span>
                   </label>
                 </div>
               )}
@@ -478,15 +486,15 @@ export function NewMix() {
 
         <div className="flex items-center justify-between gap-3">
           <DeckButton variant="ghost" onClick={() => go(-1)} disabled={step === 0} sound="none">
-            ◀◀ Back
+            {t("common.back")}
           </DeckButton>
           {step < STEP_TITLES.length - 1 ? (
             <DeckButton onClick={() => go(1)} sound="none">
-              Next ▶
+              {t("common.next")}
             </DeckButton>
           ) : (
             <DeckButton onClick={record} disabled={recording} sound="none" className="text-lg">
-              <span className="h-3 w-3 animate-rec rounded-full bg-night" aria-hidden /> Press record
+              <span className="h-3 w-3 animate-rec rounded-full bg-night" aria-hidden /> {t("new.record")}
             </DeckButton>
           )}
         </div>
@@ -505,9 +513,9 @@ export function NewMix() {
               <Cassette label={hostLabel.trim() ? `${hostLabel.trim()}'s mix` : "your mix"} sublabel="rec" speed={4} tone={broke ? "tangerine" : "magenta"} className="w-full" />
             </motion.div>
             <Sticker tone="magenta" rotate={-2}>
-              <span className="h-2 w-2 animate-rec rounded-full bg-night" /> Recording
+              <span className="h-2 w-2 animate-rec rounded-full bg-night" /> {t("new.recording")}
             </Sticker>
-            <p className="hand text-3xl text-paper">laying down the first track…</p>
+            <p className="hand text-3xl text-paper">{t("new.firstTrack")}</p>
           </motion.div>
         )}
       </AnimatePresence>

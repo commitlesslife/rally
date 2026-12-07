@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AVOID_TAGS, INTEREST_TAGS, MOOD_OPTIONS } from "@/content/taxonomy";
 import { Chip, DeckButton } from "../controls";
 import { AVOID_EMOJI, MOOD_EMOJI, TAG_EMOJI } from "../content";
+import { useI18n } from "../i18n";
 import { useSound } from "../sound/SoundProvider";
 
 export interface TrackValues {
@@ -39,6 +40,7 @@ export function TrackForm({
   onCancel?: () => void;
 }) {
   const { sfx } = useSound();
+  const { t, label } = useI18n();
   const [v, setV] = useState<TrackValues>(initial);
   const [adult, setAdult] = useState(mode === "edit");
   const [error, setError] = useState<string | null>(null);
@@ -58,9 +60,9 @@ export function TrackForm({
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!v.displayLabel.trim()) return fail("Add a nickname so the group knows it's you.");
-    if (v.interestTagIds.length === 0) return fail("Pick at least one thing you're into.");
-    if (!adult) return fail("Rally is 18+. Please confirm.");
+    if (!v.displayLabel.trim()) return fail(t("track.errName"));
+    if (v.interestTagIds.length === 0) return fail(t("track.errInterest"));
+    if (!adult) return fail(t("common.adultError"));
     setError(null);
     onSubmit({ ...v, displayLabel: v.displayLabel.trim(), optionalHintText: v.optionalHintText?.trim() || null });
   }
@@ -72,7 +74,7 @@ export function TrackForm({
   return (
     <form onSubmit={submit} className="space-y-7">
       <label className="block">
-        <span className="font-mono text-xs uppercase tracking-widest text-fog">Your name on the tape</span>
+        <span className="font-mono text-xs uppercase tracking-widest text-fog">{t("track.name")}</span>
         <input
           value={v.displayLabel}
           onChange={(e) => setV({ ...v, displayLabel: e.target.value })}
@@ -83,17 +85,17 @@ export function TrackForm({
       </label>
 
       <div>
-        <p className="font-mono text-xs uppercase tracking-widest text-fog">What you&apos;re into · up to 5</p>
+        <p className="font-mono text-xs uppercase tracking-widest text-fog">{t("track.into")}</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {INTEREST_TAGS.map((t) => (
+          {INTEREST_TAGS.map((tag) => (
             <Chip
-              key={t.id}
-              selected={v.interestTagIds.includes(t.id)}
+              key={tag.id}
+              selected={v.interestTagIds.includes(tag.id)}
               disabled={v.interestTagIds.length >= 5}
-              emoji={TAG_EMOJI[t.id]}
-              onToggle={() => toggle("interestTagIds", t.id, 5)}
+              emoji={TAG_EMOJI[tag.id]}
+              onToggle={() => toggle("interestTagIds", tag.id, 5)}
             >
-              {t.label.en}
+              {label(tag.label)}
             </Chip>
           ))}
         </div>
@@ -101,7 +103,7 @@ export function TrackForm({
 
       {v.interestTagIds.length > 0 && (
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-fog">★ Must-plays · star up to 2 (optional)</p>
+          <p className="font-mono text-xs uppercase tracking-widest text-fog">{t("track.mustPlays")}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {v.interestTagIds.map((id) => {
               const starred = v.mustHaveTagIds.includes(id);
@@ -120,7 +122,7 @@ export function TrackForm({
                     })
                   }
                 >
-                  {INTEREST_TAGS.find((t) => t.id === id)?.label.en}
+                  {(() => { const tag = INTEREST_TAGS.find((x) => x.id === id); return tag ? label(tag.label) : id; })()}
                 </Chip>
               );
             })}
@@ -129,40 +131,40 @@ export function TrackForm({
       )}
 
       <div>
-        <p className="font-mono text-xs uppercase tracking-widest text-fog">⏭ Hard skips (optional)</p>
+        <p className="font-mono text-xs uppercase tracking-widest text-fog">{t("track.skips")}</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {AVOID_TAGS.map((t) => (
+          {AVOID_TAGS.map((a) => (
             <Chip
-              key={t.id}
+              key={a.id}
               tone="danger"
-              selected={v.avoidTagIds.includes(t.id)}
-              emoji={AVOID_EMOJI[t.id]}
-              onToggle={() => toggle("avoidTagIds", t.id, 4)}
+              selected={v.avoidTagIds.includes(a.id)}
+              emoji={AVOID_EMOJI[a.id]}
+              onToggle={() => toggle("avoidTagIds", a.id, 4)}
             >
-              {t.label.en}
+              {label(a.label)}
             </Chip>
           ))}
         </div>
       </div>
 
       <div>
-        <p className="font-mono text-xs uppercase tracking-widest text-fog">Mood</p>
+        <p className="font-mono text-xs uppercase tracking-widest text-fog">{t("track.mood")}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {MOOD_OPTIONS.map((m) => (
             <Chip key={m.id} tone="lime" selected={v.mood === m.id} emoji={MOOD_EMOJI[m.id]} onToggle={() => setV({ ...v, mood: v.mood === m.id ? null : m.id })}>
-              {m.label.en}
+              {label(m.label)}
             </Chip>
           ))}
         </div>
       </div>
 
       <label className="block">
-        <span className="font-mono text-xs uppercase tracking-widest text-fog">Liner note (optional)</span>
+        <span className="font-mono text-xs uppercase tracking-widest text-fog">{t("track.note")}</span>
         <input
           value={v.optionalHintText ?? ""}
           onChange={(e) => setV({ ...v, optionalHintText: e.target.value })}
           maxLength={120}
-          placeholder="e.g. back by 9, early meeting"
+          placeholder={t("track.notePh")}
           className="mt-2 w-full rounded-2xl border-2 border-night-line bg-night px-4 py-3 outline-none focus:border-magenta"
         />
       </label>
@@ -170,9 +172,7 @@ export function TrackForm({
       {mode === "join" && (
         <label className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-night-line bg-night p-4">
           <input type="checkbox" checked={adult} onChange={(e) => { setAdult(e.target.checked); sfx("click"); }} className="mt-1 h-5 w-5 accent-lime" />
-          <span>
-            I&apos;m <strong>18 or older</strong>. Rally is for adults only.
-          </span>
+          <span>{t("common.adult")}</span>
         </label>
       )}
 
@@ -185,11 +185,11 @@ export function TrackForm({
       <div className="flex flex-wrap gap-3">
         <DeckButton type="submit" disabled={busy} sound="rec">
           <span className="h-3 w-3 animate-rec rounded-full bg-night" aria-hidden />
-          {busy ? "Recording…" : mode === "join" ? "Record my track" : "Save my track"}
+          {busy ? t("track.recording") : mode === "join" ? t("track.join") : t("track.save")}
         </DeckButton>
         {onCancel && (
           <DeckButton type="button" variant="ghost" onClick={onCancel} sound="click">
-            Cancel
+            {t("common.cancel")}
           </DeckButton>
         )}
       </div>

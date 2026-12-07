@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { Music2, Volume2, VolumeX, X } from "lucide-react";
-import { useEffect } from "react";
+import { Check, MoreHorizontal, Music2, Volume2, VolumeX, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { LANGS, useI18n } from "./i18n";
 import { useSound } from "./sound/SoundProvider";
 import { LiveEqualizer } from "./Equalizer";
 
@@ -51,6 +52,75 @@ export function SoundControls() {
   );
 }
 
+/** Small "⋯" menu: settings that shouldn't take space on every screen (language). */
+export function MoreMenu() {
+  const { lang, setLang, t } = useI18n();
+  const { sfx } = useSound();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={t("menu.open")}
+        onClick={() => setOpen((o) => !o)}
+        className="deck-key flex h-10 w-10 items-center justify-center rounded-xl bg-night-3 text-paper"
+      >
+        <MoreHorizontal className="h-4 w-4" />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            role="menu"
+            initial={{ opacity: 0, y: -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+            transition={{ duration: 0.14 }}
+            className="absolute right-0 top-12 z-50 w-52 rounded-2xl border border-night-line bg-night-2 p-2 shadow-xl"
+          >
+            <p className="px-3 pb-1 pt-2 font-mono text-xs uppercase tracking-widest text-fog">{t("menu.language")}</p>
+            {LANGS.map((l) => (
+              <button
+                key={l.id}
+                type="button"
+                role="menuitemradio"
+                aria-checked={lang === l.id}
+                lang={l.id}
+                onClick={() => {
+                  setLang(l.id);
+                  sfx("click");
+                  setOpen(false);
+                }}
+                className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left hover:bg-night-3"
+              >
+                <span>{l.label}</span>
+                {lang === l.id && <Check className="h-4 w-4 text-lime" aria-hidden />}
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 export function Header({ right }: { right?: React.ReactNode }) {
   return (
     <header className="sticky top-0 z-40 border-b border-night-line/60 bg-night/80 backdrop-blur-md">
@@ -61,6 +131,7 @@ export function Header({ right }: { right?: React.ReactNode }) {
         <div className="flex items-center gap-2">
           {right}
           <SoundControls />
+          <MoreMenu />
         </div>
       </div>
     </header>
