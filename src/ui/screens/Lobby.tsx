@@ -11,6 +11,7 @@ import { Footer, Header, Modal } from "../Chrome";
 import { useConfetti } from "../Confetti";
 import { DeckButton, DeckLink, Sticker } from "../controls";
 import { MOOD_EMOJI, TAG_EMOJI, TRAVEL_MODES, formatWhen, rupees, trackNo } from "../content";
+import { LOCALE, type MessageKey, useI18n } from "../i18n";
 import { useSound } from "../sound/SoundProvider";
 import { useToast } from "../Toasts";
 import { TrackForm, type TrackValues } from "./TrackForm";
@@ -54,6 +55,7 @@ export function Lobby({ shareToken }: { shareToken: string }) {
   const router = useRouter();
   const { sfx } = useSound();
   const { toast } = useToast();
+  const { t, label, lang } = useI18n();
   const confetti = useConfetti();
 
   const [plan, setPlan] = useState<PlanResponse | null>(null);
@@ -80,13 +82,13 @@ export function Lobby({ shareToken }: { shareToken: string }) {
     if (known.current) {
       for (const p of data.participants) {
         if (!known.current.has(p.id) && p.id !== myId.current) {
-          toast({ title: `${p.displayLabel} added a track`, body: "The mix just got better.", emoji: "🎙", tone: "cyan" });
+          toast({ title: t("lobby.addedTrack", { name: p.displayLabel }), body: t("lobby.mixBetter"), emoji: "🎙", tone: "cyan" });
         }
       }
     }
     known.current = ids;
     setPlan(data);
-  }, [shareToken, toast]);
+  }, [shareToken, toast, t]);
 
   const loadMe = useCallback(async () => {
     const token = planSession.getParticipantToken(shareToken);
@@ -115,12 +117,12 @@ export function Lobby({ shareToken }: { shareToken: string }) {
     return () => clearInterval(t);
   }, [loadPlan]);
 
-  const inviteText = "Add your track to our Rally mix 📼 (pick what you're into, takes 30 sec):";
+  const inviteText = t("lobby.invite");
 
   async function copyLink() {
     await navigator.clipboard.writeText(inviteUrl);
     sfx("pop");
-    toast({ title: "Link copied", body: "Paste it in the group chat.", emoji: "🔗", tone: "lime", silent: true });
+    toast({ title: t("lobby.copied"), body: t("lobby.paste"), emoji: "🔗", tone: "lime", silent: true });
   }
   async function nativeShare() {
     if (navigator.share) {
@@ -143,16 +145,16 @@ export function Lobby({ shareToken }: { shareToken: string }) {
         body: JSON.stringify({ ...v, ageConfirmed: true }),
       });
       const data = (await res.json()) as { id?: string; participantToken?: string; error?: string };
-      if (!res.ok || !data.participantToken) throw new Error(data.error ?? "Could not add your track.");
+      if (!res.ok || !data.participantToken) throw new Error(data.error ?? t("lobby.errAdd"));
       myId.current = data.id ?? null;
       planSession.setParticipantToken(shareToken, data.participantToken);
       sfx("chime");
       confetti();
-      toast({ title: "You're on the tape!", body: "Now wait for the others, or play the mix.", emoji: "🎉", tone: "lime", silent: true });
+      toast({ title: t("lobby.onTape"), body: t("lobby.wait"), emoji: "🎉", tone: "lime", silent: true });
       await loadMe();
       await loadPlan();
     } catch (err) {
-      toast({ title: "Couldn't record that", body: err instanceof Error ? err.message : undefined, emoji: "📼", tone: "danger" });
+      toast({ title: t("lobby.errRecord"), body: err instanceof Error ? err.message : undefined, emoji: "📼", tone: "danger" });
     } finally {
       setBusy(false);
     }
@@ -171,11 +173,11 @@ export function Lobby({ shareToken }: { shareToken: string }) {
     if (res.ok) {
       setEditing(false);
       sfx("chime");
-      toast({ title: "Track re-recorded", emoji: "🔁", tone: "cyan", silent: true });
+      toast({ title: t("lobby.rerecorded"), emoji: "🔁", tone: "cyan", silent: true });
       await loadMe();
       await loadPlan();
     } else {
-      toast({ title: "Couldn't save", tone: "danger", emoji: "📼" });
+      toast({ title: t("lobby.errSave"), tone: "danger", emoji: "📼" });
     }
   }
 
@@ -187,7 +189,7 @@ export function Lobby({ shareToken }: { shareToken: string }) {
       planSession.setParticipantToken(shareToken, null);
       setMe(null);
       sfx("skip");
-      toast({ title: "You left the mix", emoji: "👋", tone: "tangerine", silent: true });
+      toast({ title: t("lobby.left"), emoji: "👋", tone: "tangerine", silent: true });
       await loadPlan();
     }
   }
@@ -210,10 +212,10 @@ export function Lobby({ shareToken }: { shareToken: string }) {
           <div className="mx-auto w-64 -rotate-6 opacity-80">
             <Cassette label="tape eaten" sublabel="404" spinning={false} tone="violet" className="w-full" />
           </div>
-          <h1 className="mt-8 text-4xl font-extrabold">This tape got eaten.</h1>
-          <p className="mt-3 text-fog">The plan expired or the host deleted it. Plans clean themselves up after the outing.</p>
+          <h1 className="mt-8 text-4xl font-extrabold">{t("lobby.eaten")}</h1>
+          <p className="mt-3 text-fog">{t("lobby.eatenBody")}</p>
           <div className="mt-8 flex justify-center">
-            <DeckLink href="/new">◉ Start a new mix</DeckLink>
+            <DeckLink href="/new">{t("lobby.newMix")}</DeckLink>
           </div>
         </main>
       </>
@@ -239,7 +241,9 @@ export function Lobby({ shareToken }: { shareToken: string }) {
   const locality = HYDERABAD_LOCALITIES.find((l) => l.id === c.originLocalityId)?.name ?? c.originLabel;
   const mode = TRAVEL_MODES.find((m) => m.id === c.travelMode);
   const budgetText =
-    c.budgetAmountPaise === 0 ? "free only" : `${rupees(c.budgetAmountPaise)} ${c.budgetMode === "per_person" ? "each" : "total"}`;
+    c.budgetAmountPaise === 0
+      ? t("lobby.freeOnly")
+      : t(c.budgetMode === "per_person" ? "lobby.each" : "lobby.total", { amount: rupees(c.budgetAmountPaise) });
 
   return (
     <>
@@ -251,7 +255,7 @@ export function Lobby({ shareToken }: { shareToken: string }) {
               onClick={() => setConfirmDelete(true)}
               className="deck-key hidden h-10 items-center gap-1.5 rounded-xl bg-night-3 px-3 text-sm font-semibold text-danger sm:flex"
             >
-              <Trash2 className="h-4 w-4" /> Delete
+              <Trash2 className="h-4 w-4" /> {t("lobby.delete")}
             </button>
           ) : null
         }
@@ -261,9 +265,9 @@ export function Lobby({ shareToken }: { shareToken: string }) {
           {/* LEFT: the tape + tracklist (sticky on desktop while the form scrolls) */}
           <section className="self-start lg:sticky lg:top-24">
             <div className="flex flex-wrap gap-2">
-              <Sticker tone="magenta">◉ {c.brokeMode ? "B-side · broke mode" : "Side A"}</Sticker>
+              <Sticker tone="magenta">◉ {c.brokeMode ? t("lobby.sideB") : t("lobby.sideA")}</Sticker>
               <Sticker tone="cyan" rotate={3}>
-                {formatWhen(c.outingStart)}
+                {formatWhen(c.outingStart, LOCALE[lang])}
               </Sticker>
             </div>
             <motion.div initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mt-6 max-w-md">
@@ -278,21 +282,21 @@ export function Lobby({ shareToken }: { shareToken: string }) {
             </motion.div>
 
             <div className="mt-6 flex flex-wrap gap-2 text-sm">
-              <span className="rounded-full bg-night-3 px-3 py-1.5">📍 from {locality}</span>
+              <span className="rounded-full bg-night-3 px-3 py-1.5">📍 {t("lobby.from", { place: locality })}</span>
               {mode && (
                 <span className="rounded-full bg-night-3 px-3 py-1.5">
-                  {mode.emoji} {mode.label}
+                  {mode.emoji} {t(`travel.${mode.id}` as MessageKey)}
                 </span>
               )}
               <span className="rounded-full bg-night-3 px-3 py-1.5">💸 {budgetText}</span>
-              <span className="rounded-full bg-night-3 px-3 py-1.5">⏱ {Math.round(c.durationMinutes / 60)} hrs</span>
+              <span className="rounded-full bg-night-3 px-3 py-1.5">⏱ {t("lobby.hrs", { n: Math.round(c.durationMinutes / 60) })}</span>
             </div>
 
             <div className="jcard mt-8 p-5">
               <div className="flex items-center justify-between">
-                <p className="font-mono text-xs font-bold uppercase tracking-widest text-ink-soft">Tracklist</p>
+                <p className="font-mono text-xs font-bold uppercase tracking-widest text-ink-soft">{t("lobby.tracklist")}</p>
                 <p className="font-mono text-xs text-ink-soft">
-                  {joined}/{c.groupSize} recorded
+                  {t("lobby.recorded", { n: joined, total: c.groupSize })}
                 </p>
               </div>
               <ol className="mt-3 space-y-1">
@@ -314,12 +318,12 @@ export function Lobby({ shareToken }: { shareToken: string }) {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-display text-lg font-bold">
                           {p.displayLabel}
-                          {p.isHost && <span className="ml-2 font-mono text-[10px] uppercase text-magenta-deep">host</span>}
-                          {me?.id === p.id && <span className="ml-2 font-mono text-[10px] uppercase text-ink-soft">you</span>}
+                          {p.isHost && <span className="ml-2 font-mono text-[10px] uppercase text-magenta-deep">{t("lobby.host")}</span>}
+                          {me?.id === p.id && <span className="ml-2 font-mono text-[10px] uppercase text-ink-soft">{t("lobby.you")}</span>}
                         </span>
-                        <span className="text-sm" aria-label="interests">
+                        <span className="text-sm" aria-label={t("lobby.interests")}>
                           {p.interestTagIds.map((t) => TAG_EMOJI[t] ?? "•").join(" ")}
-                          {p.mood && ` · ${MOOD_EMOJI[p.mood] ?? ""} ${MOOD_OPTIONS.find((m) => m.id === p.mood)?.label.en ?? ""}`}
+                          {p.mood && ` · ${MOOD_EMOJI[p.mood] ?? ""} ${(() => { const m = MOOD_OPTIONS.find((x) => x.id === p.mood); return m ? label(m.label) : ""; })()}`}
                         </span>
                       </span>
                     </motion.li>
@@ -328,7 +332,7 @@ export function Lobby({ shareToken }: { shareToken: string }) {
                     <li key={`empty-${i}`} className="flex items-center gap-3 rounded-xl px-2 py-2 text-ink-soft">
                       <span className="font-mono text-sm">{trackNo(joined + i)}</span>
                       <span className="h-9 w-9 rounded-full border-2 border-dashed border-ink-soft/50" />
-                      <span className="hand text-xl">waiting for a friend…</span>
+                      <span className="hand text-xl">{t("lobby.waiting")}</span>
                     </li>
                   ))}
                 </AnimatePresence>
@@ -339,9 +343,9 @@ export function Lobby({ shareToken }: { shareToken: string }) {
           {/* RIGHT: invite + your track */}
           <section className="space-y-6">
             <div className="panel p-6">
-              <p className="font-mono text-xs uppercase tracking-widest text-lime">Pass the mic</p>
-              <h2 className="mt-1 text-3xl font-extrabold">Get everyone on the tape</h2>
-              <p className="mt-2 text-fog">Anyone with this link can add their track. It expires after the outing.</p>
+              <p className="font-mono text-xs uppercase tracking-widest text-lime">{t("lobby.passMic")}</p>
+              <h2 className="mt-1 text-3xl font-extrabold">{t("lobby.getEveryone")}</h2>
+              <p className="mt-2 text-fog">{t("lobby.linkNote")}</p>
               <div className="mt-5 flex flex-wrap gap-2">
                 <a
                   href={`https://wa.me/?text=${encodeURIComponent(`${inviteText} ${inviteUrl}`)}`}
@@ -353,10 +357,10 @@ export function Lobby({ shareToken }: { shareToken: string }) {
                   💬 WhatsApp
                 </a>
                 <DeckButton variant="paper" onClick={copyLink} sound="none">
-                  <Copy className="h-4 w-4" /> Copy link
+                  <Copy className="h-4 w-4" /> {t("lobby.copy")}
                 </DeckButton>
                 <DeckButton variant="ghost" onClick={nativeShare} sound="none">
-                  <Share2 className="h-4 w-4" /> Share
+                  <Share2 className="h-4 w-4" /> {t("lobby.share")}
                 </DeckButton>
               </div>
             </div>
@@ -364,38 +368,38 @@ export function Lobby({ shareToken }: { shareToken: string }) {
             <div className="panel p-6">
               {me && !editing ? (
                 <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-                  <p className="font-mono text-xs uppercase tracking-widest text-cyan">Your track</p>
-                  <h2 className="mt-1 text-3xl font-extrabold">You&apos;re on the tape, {me.displayLabel}.</h2>
+                  <p className="font-mono text-xs uppercase tracking-widest text-cyan">{t("lobby.yourTrack")}</p>
+                  <h2 className="mt-1 text-3xl font-extrabold">{t("lobby.youreOn", { name: me.displayLabel })}</h2>
                   <p className="mt-3 text-2xl">{me.interestTagIds.map((t) => TAG_EMOJI[t]).join(" ")}</p>
                   <div className="mt-5 flex flex-wrap gap-2">
                     <DeckButton variant="ghost" sound="rewind" onClick={() => setEditing(true)}>
-                      🔁 Re-record
+                      {t("lobby.rerecord")}
                     </DeckButton>
                     {!me.isHost && (
                       <DeckButton variant="ghost" sound="skip" onClick={leave}>
-                        Leave
+                        {t("lobby.leave")}
                       </DeckButton>
                     )}
                   </div>
                 </motion.div>
               ) : me && editing ? (
                 <>
-                  <p className="font-mono text-xs uppercase tracking-widest text-cyan">Re-record your track</p>
+                  <p className="font-mono text-xs uppercase tracking-widest text-cyan">{t("lobby.rerecordTitle")}</p>
                   <div className="mt-5">
                     <TrackForm mode="edit" initial={me} busy={busy} onSubmit={saveEdit} onCancel={() => setEditing(false)} />
                   </div>
                 </>
               ) : full ? (
                 <>
-                  <p className="font-mono text-xs uppercase tracking-widest text-tangerine">Tape&apos;s full</p>
-                  <h2 className="mt-1 text-3xl font-extrabold">All {c.groupSize} spots are taken.</h2>
-                  <p className="mt-2 text-fog">Ask the host to make room, or just listen to the mix.</p>
+                  <p className="font-mono text-xs uppercase tracking-widest text-tangerine">{t("lobby.full")}</p>
+                  <h2 className="mt-1 text-3xl font-extrabold">{t("lobby.allTaken", { n: c.groupSize })}</h2>
+                  <p className="mt-2 text-fog">{t("lobby.askHost")}</p>
                 </>
               ) : (
                 <>
-                  <p className="font-mono text-xs uppercase tracking-widest text-magenta">Add your track</p>
-                  <h2 className="mt-1 text-3xl font-extrabold">What are you into?</h2>
-                  <p className="mt-2 text-fog">30 seconds, no account. Only this group sees it.</p>
+                  <p className="font-mono text-xs uppercase tracking-widest text-magenta">{t("lobby.addYours")}</p>
+                  <h2 className="mt-1 text-3xl font-extrabold">{t("lobby.whatInto")}</h2>
+                  <p className="mt-2 text-fog">{t("lobby.thirtySec")}</p>
                   <div className="mt-6">
                     <TrackForm mode="join" busy={busy} onSubmit={join} />
                   </div>
@@ -405,19 +409,19 @@ export function Lobby({ shareToken }: { shareToken: string }) {
 
             <motion.div whileHover={{ rotate: -1 }} className="jcard flex flex-wrap items-center justify-between gap-4 p-6">
               <div>
-                <p className="font-mono text-xs uppercase tracking-widest text-ink-soft">Ready when you are</p>
+                <p className="font-mono text-xs uppercase tracking-widest text-ink-soft">{t("lobby.ready")}</p>
                 <p className="font-display text-2xl font-extrabold text-ink">
-                  {joined < c.groupSize ? `${joined} of ${c.groupSize} in. Play anyway?` : "Everyone's in."}
+                  {joined < c.groupSize ? t("lobby.playAnyway", { n: joined, total: c.groupSize }) : t("lobby.everyoneIn")}
                 </p>
               </div>
               <DeckLink href={`/plan/${shareToken}/results`} className="text-lg">
-                ▶ Play the mix
+                {t("lobby.play")}
               </DeckLink>
             </motion.div>
 
             {hostToken && (
               <button type="button" onClick={() => setConfirmDelete(true)} className="text-sm text-fog underline sm:hidden">
-                Delete this plan
+                {t("lobby.deletePlan")}
               </button>
             )}
           </section>
@@ -425,16 +429,16 @@ export function Lobby({ shareToken }: { shareToken: string }) {
       </main>
       <Footer />
 
-      <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete this plan">
-        <p className="font-mono text-xs uppercase tracking-widest text-ink-soft">Erase tape</p>
-        <h2 className="mt-1 text-3xl font-extrabold text-ink">Delete this mix for everyone?</h2>
-        <p className="mt-2 text-ink-soft">Everyone&apos;s picks and votes are wiped right away. This can&apos;t be undone.</p>
+      <Modal open={confirmDelete} onClose={() => setConfirmDelete(false)} title={t("lobby.deletePlan")}>
+        <p className="font-mono text-xs uppercase tracking-widest text-ink-soft">{t("lobby.erase")}</p>
+        <h2 className="mt-1 text-3xl font-extrabold text-ink">{t("lobby.deleteQ")}</h2>
+        <p className="mt-2 text-ink-soft">{t("lobby.deleteBody")}</p>
         <div className="mt-6 flex gap-3">
           <DeckButton variant="danger" onClick={deletePlan} sound="none">
-            <Trash2 className="h-4 w-4" /> Delete
+            <Trash2 className="h-4 w-4" /> {t("lobby.delete")}
           </DeckButton>
           <DeckButton variant="paper" onClick={() => setConfirmDelete(false)} sound="click">
-            Keep it
+            {t("lobby.keep")}
           </DeckButton>
         </div>
       </Modal>

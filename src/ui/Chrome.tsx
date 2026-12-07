@@ -25,6 +25,7 @@ export function Logo({ className = "" }: { className?: string }) {
 
 export function SoundControls() {
   const { music, toggleMusic, uiSounds, toggleUiSounds } = useSound();
+  const { t } = useI18n();
   return (
     <div className="flex items-center gap-2">
       <button
@@ -34,16 +35,16 @@ export function SoundControls() {
         className={`deck-key flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-bold ${
           music ? "bg-lime text-night" : "bg-night-3 text-paper"
         }`}
-        title={music ? "Pause the lo-fi loop" : "Play an original lo-fi loop"}
+        title={music ? t("sound.pause") : t("sound.play")}
       >
         {music ? <LiveEqualizer bars={4} className="h-4" /> : <Music2 className="h-4 w-4" />}
-        <span className="hidden sm:inline">{music ? "Vibing" : "Music"}</span>
+        <span className="hidden sm:inline">{music ? t("sound.vibing") : t("sound.music")}</span>
       </button>
       <button
         type="button"
         onClick={toggleUiSounds}
         aria-pressed={uiSounds}
-        aria-label={uiSounds ? "Mute sound effects" : "Unmute sound effects"}
+        aria-label={uiSounds ? t("sound.mute") : t("sound.unmute")}
         className="deck-key flex h-10 w-10 items-center justify-center rounded-xl bg-night-3 text-paper"
       >
         {uiSounds ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
@@ -139,28 +140,26 @@ export function Header({ right }: { right?: React.ReactNode }) {
 }
 
 export function Footer() {
+  const { t } = useI18n();
   return (
     <footer className="mt-24 border-t border-night-line/60">
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-10 text-sm text-fog sm:grid-cols-3">
         <div>
           <Logo />
-          <p className="mt-3 max-w-xs">Group plans in Hyderabad that nobody has to sit out.</p>
+          <p className="mt-3 max-w-xs">{t("foot.tagline")}</p>
         </div>
         <div className="space-y-2">
-          <p className="font-mono text-xs uppercase tracking-widest text-paper">The fine print</p>
-          <p>
-            Rally is for adults <strong className="text-paper">18+</strong>. No accounts. Plans and picks
-            delete themselves after the outing.
-          </p>
-          <p>Prices or times we haven&apos;t checked are labelled. Always confirm on the official page.</p>
+          <p className="font-mono text-xs uppercase tracking-widest text-paper">{t("foot.fine")}</p>
+          <p>{t("foot.adults")}</p>
+          <p>{t("foot.unchecked")}</p>
         </div>
         <div className="space-y-2">
-          <p className="font-mono text-xs uppercase tracking-widest text-paper">Data credits</p>
+          <p className="font-mono text-xs uppercase tracking-widest text-paper">{t("foot.credits")}</p>
           <p>
             Places © <a className="underline" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>{" "}
             (ODbL) and © Overture Maps Foundation. Contains data provided by Hyderabad Metro Rail Ltd. and TGSRTC.
           </p>
-          <p>Music and sounds are generated live in your browser.</p>
+          <p>{t("foot.sounds")}</p>
         </div>
       </div>
       <nav
@@ -168,13 +167,13 @@ export function Footer() {
         className="mx-auto flex max-w-6xl flex-wrap gap-x-5 gap-y-2 px-4 pb-10 font-mono text-xs uppercase tracking-widest text-fog"
       >
         <Link href="/privacy" className="hover:text-paper">
-          Privacy
+          {t("foot.privacy")}
         </Link>
         <Link href="/terms" className="hover:text-paper">
-          Terms
+          {t("foot.terms")}
         </Link>
         <Link href="/credits" className="hover:text-paper">
-          Data &amp; credits
+          {t("foot.dataCredits")}
         </Link>
       </nav>
     </footer>

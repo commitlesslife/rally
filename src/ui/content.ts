@@ -82,8 +82,8 @@ export function freshnessBadge(dataStatus: string, permissionStatus: string): { 
   }
 }
 
-export function formatWhen(iso: string): string {
-  return new Date(iso).toLocaleString("en-IN", {
+export function formatWhen(iso: string, locale = "en-IN"): string {
+  return new Date(iso).toLocaleString(locale, {
     weekday: "short",
     day: "numeric",
     month: "short",

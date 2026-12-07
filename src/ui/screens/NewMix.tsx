@@ -9,7 +9,7 @@ import { Cassette } from "../Cassette";
 import { Header } from "../Chrome";
 import { Chip, DeckButton, Sticker, Switch } from "../controls";
 import { MOOD_EMOJI, TAG_EMOJI, TRAVEL_MODES } from "../content";
-import { type MessageKey, useI18n } from "../i18n";
+import { LOCALE, type MessageKey, useI18n } from "../i18n";
 import { useSound } from "../sound/SoundProvider";
 import { useToast } from "../Toasts";
 
@@ -36,7 +36,6 @@ function nextDays(n: number) {
   return out;
 }
 
-const LOCALE = { en: "en-IN", te: "te-IN", hi: "hi-IN" } as const;
 
 function TapeProgress({ step, total }: { step: number; total: number }) {
   const { t } = useI18n();

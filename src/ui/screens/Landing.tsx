@@ -6,6 +6,7 @@ import { Cassette } from "../Cassette";
 import { LiveEqualizer } from "../Equalizer";
 import { DeckLink, Sticker } from "../controls";
 import { Footer, Header, Marquee } from "../Chrome";
+import { type MessageKey, useI18n } from "../i18n";
 import { useSound } from "../sound/SoundProvider";
 
 // Positioned around (not on) the cassette so they never cover its label.
@@ -20,22 +21,22 @@ const FLOATERS = [
 const STEPS = [
   {
     n: "01",
-    title: "Press record",
-    body: "Set when, where you're starting, and the budget. Broke? Flip to the B-side.",
+    title: "land.s1t" as MessageKey,
+    body: "land.s1b" as MessageKey,
     emoji: "⏺",
     tone: "bg-magenta",
   },
   {
     n: "02",
-    title: "Pass the mic",
-    body: "Drop the link in the group chat. Friends add their tracks: what they love, what they'd skip. No accounts.",
+    title: "land.s2t" as MessageKey,
+    body: "land.s2b" as MessageKey,
     emoji: "🎙",
     tone: "bg-cyan",
   },
   {
     n: "03",
-    title: "Play the mix",
-    body: "Rally mixes a tracklist of real Hyderabad plans where even the hardest-to-please friend is still vibing.",
+    title: "land.s3t" as MessageKey,
+    body: "land.s3b" as MessageKey,
     emoji: "▶",
     tone: "bg-lime",
   },
@@ -48,22 +49,22 @@ const FAIR = [0.78, 0.72, 0.74, 0.8];
 function FairnessDemo() {
   const [fair, setFair] = useState(true);
   const { sfx } = useSound();
+  const { t } = useI18n();
   const levels = fair ? FAIR : LOUDEST;
   return (
     <div className="jcard relative p-6 sm:p-8">
       <div className="tape-strip absolute -top-3 left-10 h-6 w-28 -rotate-3" aria-hidden />
-      <p className="font-mono text-xs uppercase tracking-widest text-ink-soft">The fairness bit</p>
+      <p className="font-mono text-xs uppercase tracking-widest text-ink-soft">{t("land.fairKicker")}</p>
       <h3 className="mt-2 text-3xl font-extrabold text-ink sm:text-4xl">
-        We don&apos;t play the loudest friend&apos;s song.
+        {t("land.fairTitle")}
       </h3>
       <p className="mt-3 max-w-lg text-ink-soft">
-        Rally ranks plans by how the <em>least</em> happy person feels first, then everyone else. Tap the
-        two mixes and watch the levels.
+        {t("land.fairBody")}
       </p>
-      <div className="mt-6 flex flex-wrap gap-2" role="radiogroup" aria-label="Compare mixes">
+      <div className="mt-6 flex flex-wrap gap-2" role="radiogroup" aria-label={t("land.compare")}>
         {[
-          { v: false, label: "Loudest friend picks" },
-          { v: true, label: "Rally mix" },
+          { v: false, label: t("land.loudest") },
+          { v: true, label: t("land.rallyMix") },
         ].map((o) => (
           <button
             key={o.label}
@@ -92,7 +93,7 @@ function FairnessDemo() {
                 transition={{ type: "spring", stiffness: 140, damping: 14 }}
               />
             </div>
-            <span className="font-mono text-xs font-bold uppercase text-ink">{name}</span>
+            <span className="font-mono text-xs font-bold uppercase text-ink">{name === "You" ? t("land.you") : name}</span>
             <span className="text-lg" aria-hidden>
               {levels[i]! < 0.4 ? "😑" : levels[i]! > 0.9 ? "🤩" : "😊"}
             </span>
@@ -100,34 +101,35 @@ function FairnessDemo() {
         ))}
       </div>
       <p className="hand mt-4 text-xl text-magenta-deep">
-        {fair ? "everyone's in. nobody's sulking in the auto." : "Ravi & Zoya are already texting excuses…"}
+        {fair ? t("land.fairYes") : t("land.fairNo")}
       </p>
-      <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-ink-soft">Illustration</p>
+      <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-ink-soft">{t("land.illustration")}</p>
     </div>
   );
 }
 
 export function Landing() {
   const { sfx } = useSound();
+  const { t } = useI18n();
   return (
     <>
-      <Header right={<DeckLink href="/new" className="hidden !min-h-10 !px-4 !py-2 text-sm sm:inline-flex">Start a mix</DeckLink>} />
+      <Header right={<DeckLink href="/new" className="hidden !min-h-10 !px-4 !py-2 text-sm sm:inline-flex">{t("land.startMix")}</DeckLink>} />
       <main>
         {/* HERO */}
         <section className="relative mx-auto grid max-w-6xl items-center gap-10 overflow-x-clip px-4 pb-16 pt-10 lg:grid-cols-[1.1fr_1fr] lg:pt-20">
           <div>
             <div className="flex flex-wrap gap-2">
               <Sticker tone="lime" rotate={-3}>
-                ◉ Rec · Hyderabad
+                {t("land.stickerRec")}
               </Sticker>
               <Sticker tone="cyan" rotate={2}>
-                Side A · tonight
+                {t("land.stickerSide")}
               </Sticker>
             </div>
             <h1 className="mt-6 text-6xl font-extrabold leading-[0.9] sm:text-7xl lg:text-8xl">
-              Press{" "}
+              {t("land.heroA")}{" "}
               <span className="relative inline-block text-magenta">
-                record
+                {t("land.heroB")}
                 <motion.svg
                   viewBox="0 0 200 20"
                   className="absolute -bottom-2 left-0 w-full"
@@ -148,26 +150,25 @@ export function Landing() {
                 </motion.svg>
               </span>
               <br />
-              on tonight.
+              {t("land.heroC")}
             </h1>
             <p className="mt-6 max-w-xl text-lg text-fog sm:text-xl">
-              Make a mixtape of plans with your friends. Everyone adds what they&apos;re into, and Rally finds
-              Hyderabad plans <span className="text-paper">nobody has to sit out</span>.
+              {t("land.lede")} <span className="text-paper">{t("land.ledeEnd")}</span>.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <DeckLink href="/new" className="text-lg">
-                <span className="h-3 w-3 animate-rec rounded-full bg-night" aria-hidden /> Start a mix
+                <span className="h-3 w-3 animate-rec rounded-full bg-night" aria-hidden /> {t("land.startMix")}
               </DeckLink>
               <a
                 href="#how"
                 onClick={() => sfx("rewind")}
                 className="deck-key inline-flex min-h-12 items-center rounded-2xl bg-night-3 px-5 font-display font-bold"
               >
-                How it plays ↓
+                {t("land.howLink")}
               </a>
             </div>
             <p className="mt-5 font-mono text-xs uppercase tracking-widest text-fog">
-              Free · no accounts · 18+ only
+              {t("land.fine")}
             </p>
           </div>
 
@@ -209,8 +210,8 @@ export function Landing() {
               <div className="jcard flex items-center gap-3 px-4 py-3">
                 <LiveEqualizer bars={6} className="h-7" />
                 <div>
-                  <p className="font-mono text-[10px] uppercase text-ink-soft">now mixing</p>
-                  <p className="font-display text-sm font-bold text-ink">4 friends · ₹300 each</p>
+                  <p className="font-mono text-[10px] uppercase text-ink-soft">{t("land.nowMixing")}</p>
+                  <p className="font-display text-sm font-bold text-ink">{t("land.nowMixingSub")}</p>
                 </div>
               </div>
             </motion.div>
@@ -219,20 +220,20 @@ export function Landing() {
 
         <Marquee
           items={[
-            "Now playing in Hyderabad",
-            "Irani chai at the Old City",
-            "Sunset at Durgam Cheruvu",
-            "Board-game nights",
-            "Golconda echoes",
-            "Open mic Thursdays",
-            "Broke & still fun",
+            t("land.mq1"),
+            t("land.mq2"),
+            t("land.mq3"),
+            t("land.mq4"),
+            t("land.mq5"),
+            t("land.mq6"),
+            t("land.mq7"),
           ]}
         />
 
         {/* HOW IT PLAYS */}
         <section id="how" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-24">
-          <p className="font-mono text-xs uppercase tracking-widest text-lime">Tracklist</p>
-          <h2 className="mt-2 text-5xl font-extrabold sm:text-6xl">How it plays</h2>
+          <p className="font-mono text-xs uppercase tracking-widest text-lime">{t("land.tracklist")}</p>
+          <h2 className="mt-2 text-5xl font-extrabold sm:text-6xl">{t("land.howTitle")}</h2>
           <div className="mt-10 grid gap-6 md:grid-cols-3">
             {STEPS.map((s, i) => (
               <motion.article
@@ -245,13 +246,13 @@ export function Landing() {
                 className="jcard p-6"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-sm font-bold text-ink-soft">TRACK {s.n}</span>
+                  <span className="font-mono text-sm font-bold text-ink-soft">{t("land.trackN", { n: s.n })}</span>
                   <span className={`flex h-12 w-12 items-center justify-center rounded-full text-xl text-night ${s.tone}`} aria-hidden>
                     {s.emoji}
                   </span>
                 </div>
-                <h3 className="mt-6 text-3xl font-extrabold text-ink">{s.title}</h3>
-                <p className="mt-2 text-ink-soft">{s.body}</p>
+                <h3 className="mt-6 text-3xl font-extrabold text-ink">{t(s.title)}</h3>
+                <p className="mt-2 text-ink-soft">{t(s.body)}</p>
               </motion.article>
             ))}
           </div>
@@ -272,17 +273,17 @@ export function Landing() {
                 B-side
               </Sticker>
               <p className="font-mono text-xs uppercase tracking-widest text-tangerine">Broke Mode</p>
-              <h3 className="mt-2 text-3xl font-extrabold">Flip the tape when you&apos;re broke.</h3>
+              <h3 className="mt-2 text-3xl font-extrabold">{t("land.brokeTitle")}</h3>
               <p className="mt-2 text-fog">
-                Free and cheap plans play first. A price we haven&apos;t checked never sneaks in as &ldquo;free&rdquo;.
+                {t("land.brokeBody")}
               </p>
             </motion.div>
             <div className="panel p-6">
-              <p className="font-mono text-xs uppercase tracking-widest text-cyan">Liner notes</p>
+              <p className="font-mono text-xs uppercase tracking-widest text-cyan">{t("land.liner")}</p>
               <ul className="mt-3 space-y-2 text-fog">
-                <li>🔗 Plans live on a private link that expires after the outing.</li>
-                <li>🧭 Travel times from where you actually start, metro & bus included.</li>
-                <li>🏷️ Every plan shows where its info came from and when it was checked.</li>
+                <li>{t("land.l1")}</li>
+                <li>{t("land.l2")}</li>
+                <li>{t("land.l3")}</li>
               </ul>
             </div>
           </div>
@@ -298,10 +299,10 @@ export function Landing() {
           >
             <Cassette label="your mix here" sublabel="vol. ?" tone="cyan" speed={0.6} className="w-full" />
           </motion.div>
-          <h2 className="mt-8 text-5xl font-extrabold sm:text-6xl">The group chat can stop arguing now.</h2>
+          <h2 className="mt-8 text-5xl font-extrabold sm:text-6xl">{t("land.cta")}</h2>
           <div className="mt-8 flex justify-center">
             <DeckLink href="/new" className="text-lg">
-              ◉ Start a mix
+              ◉ {t("land.startMix")}
             </DeckLink>
           </div>
         </section>
