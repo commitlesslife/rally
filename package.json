@@ -25,7 +25,8 @@
     "travel:transit": "tsx src/scripts/compute-transit-matrix.ts",
     "import:overture": "tsx src/scripts/import-overture.ts",
     "db:backup": "tsx src/scripts/db-backup.ts",
-    "db:restore": "tsx src/scripts/db-restore.ts"
+    "db:restore": "tsx src/scripts/db-restore.ts",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "drizzle-orm": "^0.44.0",
@@ -40,6 +41,7 @@
   "devDependencies": {
     "@duckdb/node-api": "^2.0.1-r.1",
     "@eslint/eslintrc": "^3.3.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.1.7",
     "@types/node": "^22.15.21",
     "@types/pg": "^8.15.2",

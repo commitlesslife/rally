@@ -23,3 +23,12 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      # End-to-end: host records a mix, a friend joins, the mix plays (demo store, no database).
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
