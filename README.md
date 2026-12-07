@@ -115,6 +115,18 @@ npm run db:generate             # after editing src/db/schema.ts
 
 Without `DATABASE_URL`, production refuses to serve data unless `ALLOW_MEMORY_DEMO=true`.
 
+### Backups
+
+Supabase's free plan has no downloadable backups, so back up from your machine:
+
+```bash
+npm run db:backup                                   # -> .data/backups/rally-<time>.json.gz (git-ignored)
+npm run db:restore -- <file>                        # dry run into an empty database
+npm run db:restore -- <file> --confirm              # restore (refuses tables that already have rows)
+```
+
+Backups contain plan data: keep them private and never upload them to a public place (including CI artifacts on a public repo).
+
 </details>
 
 <details>

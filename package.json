@@ -23,7 +23,9 @@
     "geo:seed": "tsx src/scripts/geocode-seed.ts",
     "gtfs:fetch": "tsx src/scripts/fetch-gtfs.ts",
     "travel:transit": "tsx src/scripts/compute-transit-matrix.ts",
-    "import:overture": "tsx src/scripts/import-overture.ts"
+    "import:overture": "tsx src/scripts/import-overture.ts",
+    "db:backup": "tsx src/scripts/db-backup.ts",
+    "db:restore": "tsx src/scripts/db-restore.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.44.0",
