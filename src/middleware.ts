@@ -14,7 +14,8 @@ export function buildCsp(nonce: string, isDev: boolean, extraConnect: string[] =
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     // Inline style attributes come from the animation library and next/font.
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    // OpenStreetMap tiles for the (opt-in) map on the results page.
+    "img-src 'self' data: blob: https://tile.openstreetmap.org",
     "font-src 'self' data:",
     `connect-src 'self'${extraConnect.map((o) => ` ${o}`).join("")}${isDev ? " ws: wss:" : ""}`,
     "media-src 'self' data: blob:",

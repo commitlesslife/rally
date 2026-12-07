@@ -2,8 +2,10 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { ExternalLink, Heart, Info, RotateCcw, SkipForward } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { seedPoint } from "@/content/geo";
 import { HYDERABAD_LOCALITIES } from "@/content/taxonomy";
 import { planSession } from "@/lib/client-session";
 import { Cassette } from "../Cassette";
@@ -22,8 +24,13 @@ import { LOCALE, type MessageKey, useI18n } from "../i18n";
 import { useSound } from "../sound/SoundProvider";
 import { useToast } from "../Toasts";
 
+// Leaflet + tiles load only when someone opens the map.
+const MixMap = dynamic(() => import("../MixMap").then((m) => m.MixMap), { ssr: false });
+
 interface Activity {
   id: string;
+  lat?: number | null;
+  lng?: number | null;
   kind: string;
   title: string;
   shortSummary: string;
@@ -223,6 +230,7 @@ export function Mix({ shareToken }: { shareToken: string }) {
   const [state, setState] = useState<"loading" | "ready" | "missing">("loading");
   const [detail, setDetail] = useState<Ranked | null>(null);
   const [reporting, setReporting] = useState(false);
+  const [showMap, setShowMap] = useState(false);
   const [votes, setVotes] = useState<Record<string, Vote>>({});
   const [hostToken, setHostToken] = useState<string | null>(null);
   const [hasToken, setHasToken] = useState(false);
@@ -466,6 +474,34 @@ export function Mix({ shareToken }: { shareToken: string }) {
                 </p>
               </div>
             </motion.article>
+
+            {/* MAP (opt-in) */}
+            <section className="mt-8">
+              <button
+                type="button"
+                aria-expanded={showMap}
+                onClick={() => {
+                  sfx("click");
+                  setShowMap((v) => !v);
+                }}
+                className="deck-key inline-flex min-h-11 items-center rounded-2xl bg-night-3 px-4 font-display font-bold"
+              >
+                {showMap ? t("map.hide") : t("map.show")}
+              </button>
+              {showMap && (
+                <div className="mt-4">
+                  <MixMap
+                    origin={seedPoint(c.originLocalityId ?? null)}
+                    originLabel={from}
+                    startLabel={t("map.start")}
+                    picks={tracks
+                      .map((r, i) => ({ n: i + 1, title: r.activity.title, lat: r.activity.lat ?? NaN, lng: r.activity.lng ?? NaN }))
+                      .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng))}
+                  />
+                  <p className="mt-2 text-xs text-fog">{t("map.note")}</p>
+                </div>
+              )}
+            </section>
 
             {/* TRACKLIST */}
             {tracks.length > 1 && (

@@ -370,6 +370,12 @@ export const MESSAGES = {
   "fresh.checked": { en: "Checked", te: "చెక్ చేశాం", hi: "जाँचा हुआ" },
   "fresh.listed": { en: "Listed by source", te: "మూలంలో ఉంది", hi: "स्रोत में दर्ज" },
   "fresh.needs": { en: "Needs confirming", te: "నిర్ధారించాలి", hi: "पुष्टि बाक़ी" },
+
+  // Map
+  "map.show": { en: "🗺 Show on map", te: "🗺 మ్యాప్‌లో చూపించు", hi: "🗺 नक्शे पर दिखाएँ" },
+  "map.hide": { en: "Hide map", te: "మ్యాప్ దాచు", hi: "नक्शा छिपाएँ" },
+  "map.start": { en: "Start", te: "ప్రారంభం", hi: "शुरुआत" },
+  "map.note": { en: "Numbers match the tracklist. Map © OpenStreetMap contributors.", te: "నంబర్లు ట్రాక్‌లిస్ట్‌కి సరిపోతాయి. మ్యాప్ © OpenStreetMap contributors.", hi: "नंबर ट्रैकलिस्ट से मेल खाते हैं। नक्शा © OpenStreetMap contributors." },
 } satisfies Record<string, Entry>;
 
 export type MessageKey = keyof typeof MESSAGES;

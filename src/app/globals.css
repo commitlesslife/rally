@@ -165,3 +165,24 @@
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Map pins on the Mix map (Leaflet divIcons) */
+.rally-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 3px solid #15111e;
+  background: #ff4f8b;
+  color: #15111e;
+  font: 700 13px/1 var(--font-space-mono), monospace;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+.rally-pin-start {
+  background: #c9f25d;
+  font-size: 16px;
+}
+.leaflet-container {
+  font-family: var(--font-dm-sans), sans-serif;
+  background: #1e1829;
+}
