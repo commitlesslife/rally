@@ -13,7 +13,16 @@ const dmSans = DM_Sans({ subsets: ["latin"], weight: ["400", "500", "700"], vari
 const spaceMono = Space_Mono({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-space-mono", display: "swap" });
 const caveat = Caveat({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-caveat", display: "swap" });
 
+// Absolute base for link-preview image URLs (WhatsApp needs full URLs).
+// NEXT_PUBLIC_SITE_URL wins (e.g. a custom domain); on Vercel, the production
+// domain is provided automatically; locally, localhost.
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "") ||
+  `http://localhost:${process.env.PORT ?? 3000}`;
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Rally · press record on tonight",
   description:
     "Make a mixtape of plans with your friends. Everyone adds what they're into; Rally finds Hyderabad plans nobody has to sit out.",
