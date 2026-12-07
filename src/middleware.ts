@@ -7,7 +7,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * tokens live in this origin's storage, so blocking injected scripts and
  * off-site requests is what keeps them from being stolen.
  */
-export function buildCsp(nonce: string, isDev: boolean): string {
+export function buildCsp(nonce: string, isDev: boolean, extraConnect: string[] = []): string {
   return [
     "default-src 'self'",
     // 'strict-dynamic' lets Next's nonced loader pull in its own chunks.
@@ -16,7 +16,7 @@ export function buildCsp(nonce: string, isDev: boolean): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
+    `connect-src 'self'${extraConnect.map((o) => ` ${o}`).join("")}${isDev ? " ws: wss:" : ""}`,
     "media-src 'self' data: blob:",
     "object-src 'none'",
     "base-uri 'self'",
@@ -26,9 +26,24 @@ export function buildCsp(nonce: string, isDev: boolean): string {
   ].join("; ");
 }
 
+/** Origin of the Sentry ingest server, if error monitoring is configured. */
+export function sentryOrigin(dsn: string | undefined): string[] {
+  if (!dsn?.trim()) return [];
+  try {
+    const u = new URL(dsn.trim());
+    return u.protocol === "https:" ? [u.origin] : [];
+  } catch {
+    return [];
+  }
+}
+
 export function middleware(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
-  const csp = buildCsp(nonce, process.env.NODE_ENV === "development");
+  const csp = buildCsp(
+    nonce,
+    process.env.NODE_ENV === "development",
+    sentryOrigin(process.env.NEXT_PUBLIC_SENTRY_DSN),
+  );
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);

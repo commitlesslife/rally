@@ -59,6 +59,12 @@ export default function PrivacyPage() {
           Vercel keeps short-lived technical logs (such as IP addresses) to run and protect the service. They process
           data for us and don&apos;t get to use it for anything else.
         </p>
+        <p>
+          If something crashes, Rally may send a technical error report to Sentry (an error-monitoring service) so we
+          can fix it: what broke, on which kind of page, and the browser type. Before a report leaves Rally we strip
+          out plan links and keys, request headers, cookies and anything you typed, and we don&apos;t attach your IP
+          address. Reports aren&apos;t used for analytics or advertising.
+        </p>
       </Section>
 
       <Section title="Adults only">

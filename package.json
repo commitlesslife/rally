@@ -29,6 +29,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@sentry/nextjs": "^11.24.0",
     "drizzle-orm": "^0.44.0",
     "lucide-react": "^0.511.0",
     "motion": "^14.14.0",

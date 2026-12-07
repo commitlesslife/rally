@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCsp } from "./middleware";
+import { buildCsp, sentryOrigin } from "./middleware";
 
 const directive = (csp: string, name: string) =>
   csp.split("; ").find((d) => d.startsWith(`${name} `)) ?? "";
@@ -22,5 +22,14 @@ describe("Content-Security-Policy", () => {
     expect(directive(csp, "script-src")).toContain("'unsafe-eval'");
     expect(directive(csp, "connect-src")).toContain("ws:");
     expect(csp).not.toContain("upgrade-insecure-requests");
+  });
+
+  it("allows only the Sentry ingest origin, and only when a DSN is set", () => {
+    expect(sentryOrigin(undefined)).toEqual([]);
+    expect(sentryOrigin("not a url")).toEqual([]);
+    expect(sentryOrigin("http://insecure@example.com/1")).toEqual([]);
+    const origin = sentryOrigin("https://abc123@o42.ingest.de.sentry.io/7");
+    expect(origin).toEqual(["https://o42.ingest.de.sentry.io"]);
+    expect(directive(buildCsp("n", false, origin), "connect-src")).toBe("connect-src 'self' https://o42.ingest.de.sentry.io");
   });
 });
