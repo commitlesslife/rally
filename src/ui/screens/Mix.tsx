@@ -358,7 +358,22 @@ export function Mix({ shareToken }: { shareToken: string }) {
               {c.brokeMode && " · B-side (broke mode)"}
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(
+                (f
+                  ? `Our Rally mix for ${formatWhen(c.outingStart)}: ${f.activity.title}` +
+                    (tracks.length > 1 ? ` + ${tracks.length - 1} more pick${tracks.length > 2 ? "s" : ""}` : "") +
+                    ". Vote here 👉 "
+                  : "Here's our Rally mix 📼 ") + `${typeof window === "undefined" ? "" : window.location.origin}/plan/${shareToken}/results`,
+              )}`}
+              target="_blank"
+              rel="noreferrer noopener"
+              onClick={() => sfx("pop")}
+              className="deck-key inline-flex min-h-12 items-center gap-2 rounded-2xl bg-[#25d366] px-5 font-display font-bold text-night"
+            >
+              💬 WhatsApp
+            </a>
             <DeckButton
               variant="ghost"
               sound="rewind"
