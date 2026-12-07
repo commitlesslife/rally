@@ -84,3 +84,13 @@ test("legal and credits pages are reachable from the footer", async ({ page }) =
     await page.goBack();
   }
 });
+
+test("language menu switches to Hindi and remembers it", async ({ page }) => {
+  await page.goto("/new");
+  await page.locator('header button[aria-haspopup="menu"]').click();
+  await page.getByRole("menuitemradio", { name: "हिन्दी" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("इस टेप पर कौन-कौन है?");
+  await expect(page.locator("html")).toHaveAttribute("lang", "hi");
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("इस टेप पर कौन-कौन है?");
+});

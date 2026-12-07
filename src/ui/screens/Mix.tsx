@@ -15,10 +15,10 @@ import {
   CATEGORY_EMOJI,
   formatWhen,
   freshnessBadge,
+  TRAVEL_MODES,
   trackNo,
-  travelLabel,
-  travelSourceNote,
 } from "../content";
+import { LOCALE, type MessageKey, useI18n } from "../i18n";
 import { useSound } from "../sound/SoundProvider";
 import { useToast } from "../Toasts";
 
@@ -96,9 +96,12 @@ function Fits({ r, size }: { r: Ranked; size: "sm" | "md" }) {
 
 function FreshBadge({ a }: { a: Activity }) {
   const f = freshnessBadge(a.dataStatus, a.permissionStatus);
+  const { t } = useI18n();
+  const key: MessageKey =
+    f.label === "Demo data" ? "fresh.demo" : f.label === "Checked" ? "fresh.checked" : f.label === "Listed by source" ? "fresh.listed" : "fresh.needs";
   return (
     <Sticker tone={f.tone} rotate={-2}>
-      {f.label}
+      {t(key)}
     </Sticker>
   );
 }
@@ -116,6 +119,7 @@ function VoteButtons({
   onVote: (id: string, v: Vote) => void;
   dark?: boolean;
 }) {
+  const { t } = useI18n();
   const base = dark ? "bg-night-3 text-paper" : "bg-paper-2 text-ink";
   return (
     <div className="flex gap-2">
@@ -126,7 +130,7 @@ function VoteButtons({
         onClick={() => onVote(id, "like")}
         className={`deck-key inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 font-bold ${mine === "like" ? "bg-magenta text-night" : base}`}
       >
-        <Heart className={`h-4 w-4 ${mine === "like" ? "fill-current" : ""}`} /> On repeat
+        <Heart className={`h-4 w-4 ${mine === "like" ? "fill-current" : ""}`} /> {t("mix.onRepeat")}
         {counts?.like ? <span className="font-mono text-xs">×{counts.like}</span> : null}
       </motion.button>
       <motion.button
@@ -136,7 +140,7 @@ function VoteButtons({
         onClick={() => onVote(id, "not_for_us")}
         className={`deck-key inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 font-bold ${mine === "not_for_us" ? "bg-tangerine text-night" : base}`}
       >
-        <SkipForward className="h-4 w-4" /> Skip
+        <SkipForward className="h-4 w-4" /> {t("mix.skip")}
         {counts?.not_for_us ? <span className="font-mono text-xs">×{counts.not_for_us}</span> : null}
       </motion.button>
     </div>
@@ -145,6 +149,7 @@ function VoteButtons({
 
 function ReportForm({ activityId, onDone }: { activityId: string; onDone: () => void }) {
   const { toast } = useToast();
+  const { t } = useI18n();
   const [field, setField] = useState("price");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -157,21 +162,21 @@ function ReportForm({ activityId, onDone }: { activityId: string; onDone: () => 
     });
     setBusy(false);
     if (res.ok) {
-      toast({ title: "Thanks! We'll check it.", emoji: "🛠", tone: "lime" });
+      toast({ title: t("mix.thanks"), emoji: "🛠", tone: "lime" });
       onDone();
-    } else toast({ title: "Couldn't send that", tone: "danger", emoji: "📼" });
+    } else toast({ title: t("mix.errSend"), tone: "danger", emoji: "📼" });
   }
   return (
     <div className="mt-6 rounded-2xl bg-paper-2 p-4">
-      <p className="font-display text-lg font-bold">Something wrong here?</p>
+      <p className="font-display text-lg font-bold">{t("mix.wrongHere")}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {[
-          ["price", "Price"],
-          ["hours", "Timings"],
-          ["closed", "Closed"],
-          ["age_rule", "Age rule"],
-          ["link", "Link"],
-          ["other", "Other"],
+          ["price", t("mix.rPrice")],
+          ["hours", t("mix.rHours")],
+          ["closed", t("mix.rClosed")],
+          ["age_rule", t("mix.rAge")],
+          ["link", t("mix.rLink")],
+          ["other", t("mix.rOther")],
         ].map(([v, l]) => (
           <button
             key={v}
@@ -188,12 +193,12 @@ function ReportForm({ activityId, onDone }: { activityId: string; onDone: () => 
         value={note}
         onChange={(e) => setNote(e.target.value)}
         maxLength={300}
-        placeholder="What did you see? (optional)"
+        placeholder={t("mix.whatSaw")}
         className="mt-3 w-full rounded-xl border-2 border-paper-line bg-paper px-3 py-2 outline-none focus:border-magenta"
       />
       <div className="mt-3">
         <DeckButton variant="primary" onClick={send} disabled={busy} sound="click" className="!min-h-10 text-sm">
-          Send report
+          {t("mix.sendReport")}
         </DeckButton>
       </div>
     </div>
@@ -203,6 +208,16 @@ function ReportForm({ activityId, onDone }: { activityId: string; onDone: () => 
 export function Mix({ shareToken }: { shareToken: string }) {
   const { sfx } = useSound();
   const { toast } = useToast();
+  const { t, lang } = useI18n();
+  const when = (iso: string) => formatWhen(iso, LOCALE[lang]);
+  const day = (iso: string | Date) => new Date(iso).toLocaleDateString(LOCALE[lang]);
+  const travel = (minutes: number | null, source: string | null, mode: string) => {
+    if (minutes === null) return t("mix.travelUnknown");
+    const how = t(`travel.${TRAVEL_MODES.some((m) => m.id === mode) ? mode : "cab_auto"}` as MessageKey);
+    return t("mix.travelBy", { approx: source === "distance_estimate" ? "~" : "", n: minutes, how: lang === "en" ? how.toLowerCase() : how });
+  };
+  const sourceNote = (source: string | null) =>
+    source === "distance_estimate" ? t("mix.srcDistance") : source === "road_network_osm" ? t("mix.srcRoad") : source === "gtfs_hmrl_tgsrtc" ? t("mix.srcGtfs") : null;
   const confetti = useConfetti();
   const [data, setData] = useState<MixResponse | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "missing">("loading");
@@ -218,7 +233,7 @@ export function Mix({ shareToken }: { shareToken: string }) {
     const res = await fetch(`/api/plans/${shareToken}/recommendations`, { method: "POST", cache: "no-store" });
     if (res.status === 404) return setState("missing");
     if (!res.ok) {
-      toast({ title: "Couldn't mix that", body: "Try again in a moment.", tone: "danger", emoji: "📼" });
+      toast({ title: t("mix.errMix"), body: t("mix.tryMoment"), tone: "danger", emoji: "📼" });
       return;
     }
     const json = (await res.json()) as MixResponse;
@@ -231,7 +246,7 @@ export function Mix({ shareToken }: { shareToken: string }) {
         sfx("chime");
       }, 450);
     }
-  }, [shareToken, toast, confetti, sfx]);
+  }, [shareToken, toast, confetti, sfx, t]);
 
   useEffect(() => {
     setHostToken(planSession.getHostToken(shareToken));
@@ -248,7 +263,7 @@ export function Mix({ shareToken }: { shareToken: string }) {
     const token = planSession.getParticipantToken(shareToken);
     if (!token) {
       sfx("error");
-      toast({ title: "Add your track first", body: "Votes count per person.", emoji: "🎙", tone: "tangerine", silent: true });
+      toast({ title: t("mix.trackFirst"), body: t("mix.votesPerPerson"), emoji: "🎙", tone: "tangerine", silent: true });
       return;
     }
     sfx(value === "like" ? "pop" : "skip");
@@ -290,14 +305,14 @@ export function Mix({ shareToken }: { shareToken: string }) {
     const url = `${window.location.origin}/plan/${shareToken}/results`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: "Our Rally mix", text: "Here's tonight's mix 📼", url });
+        await navigator.share({ title: t("mix.shareTitle"), text: t("mix.shareText"), url });
         return;
       } catch {
         /* cancelled */
       }
     }
     await navigator.clipboard.writeText(url);
-    toast({ title: "Mix link copied", emoji: "🔗", tone: "lime" });
+    toast({ title: t("mix.copied"), emoji: "🔗", tone: "lime" });
   }
 
   if (state === "missing") {
@@ -308,10 +323,10 @@ export function Mix({ shareToken }: { shareToken: string }) {
           <div className="mx-auto w-64 -rotate-6">
             <Cassette label="tape eaten" sublabel="404" spinning={false} tone="violet" className="w-full" />
           </div>
-          <h1 className="mt-8 text-4xl font-extrabold">This tape got eaten.</h1>
-          <p className="mt-3 text-fog">The plan expired or was deleted.</p>
+          <h1 className="mt-8 text-4xl font-extrabold">{t("lobby.eaten")}</h1>
+          <p className="mt-3 text-fog">{t("mix.expired")}</p>
           <div className="mt-8 flex justify-center">
-            <DeckLink href="/new">◉ Start a new mix</DeckLink>
+            <DeckLink href="/new">{t("lobby.newMix")}</DeckLink>
           </div>
         </main>
       </>
@@ -326,7 +341,7 @@ export function Mix({ shareToken }: { shareToken: string }) {
           <div className="w-64">
             <Cassette label="mixing" sublabel="…" speed={5} className="w-full" />
           </div>
-          <p className="hand text-3xl">rewinding through Hyderabad…</p>
+          <p className="hand text-3xl">{t("mix.rewinding")}</p>
         </main>
       </>
     );
@@ -342,7 +357,7 @@ export function Mix({ shareToken }: { shareToken: string }) {
       <Header
         right={
           <Link href={`/plan/${shareToken}`} className="hidden font-semibold text-fog hover:text-paper sm:inline">
-            ← Lobby
+            {t("mix.lobby")}
           </Link>
         }
       />
@@ -350,22 +365,21 @@ export function Mix({ shareToken }: { shareToken: string }) {
         {/* NOW PLAYING */}
         <section className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <Sticker tone="lime">▶ Now playing</Sticker>
-            <h1 className="mt-4 text-5xl font-extrabold sm:text-7xl">The Rally Mix</h1>
+            <Sticker tone="lime">{t("mix.nowPlaying")}</Sticker>
+            <h1 className="mt-4 text-5xl font-extrabold sm:text-7xl">{t("mix.title")}</h1>
             <p className="mt-3 text-lg text-fog">
-              Mixed for {data.participantCount} {data.participantCount === 1 ? "person" : "friends"} · from {from} ·{" "}
-              {formatWhen(c.outingStart)}
-              {c.brokeMode && " · B-side (broke mode)"}
+              {t("mix.mixedFor", { n: data.participantCount, who: data.participantCount === 1 ? t("mix.person") : t("mix.friends"), place: from, when: when(c.outingStart) })}
+              {c.brokeMode && t("mix.bside")}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <a
               href={`https://wa.me/?text=${encodeURIComponent(
                 (f
-                  ? `Our Rally mix for ${formatWhen(c.outingStart)}: ${f.activity.title}` +
-                    (tracks.length > 1 ? ` + ${tracks.length - 1} more pick${tracks.length > 2 ? "s" : ""}` : "") +
-                    ". Vote here 👉 "
-                  : "Here's our Rally mix 📼 ") + `${typeof window === "undefined" ? "" : window.location.origin}/plan/${shareToken}/results`,
+                  ? t("mix.waMsg", { when: when(c.outingStart), top: f.activity.title }) +
+                    (tracks.length > 2 ? t("mix.waMore", { n: tracks.length - 1 }) : tracks.length === 2 ? t("mix.waMoreOne") : "") +
+                    t("mix.waVote")
+                  : t("mix.waPlain")) + `${typeof window === "undefined" ? "" : window.location.origin}/plan/${shareToken}/results`,
               )}`}
               target="_blank"
               rel="noreferrer noopener"
@@ -382,19 +396,19 @@ export function Mix({ shareToken }: { shareToken: string }) {
                 void load();
               }}
             >
-              <RotateCcw className="h-4 w-4" /> Remix
+              <RotateCcw className="h-4 w-4" /> {t("mix.remix")}
             </DeckButton>
             <DeckButton variant="paper" sound="click" onClick={share}>
-              Share
+              {t("mix.share")}
             </DeckButton>
           </div>
         </section>
 
         {!hasToken && (
           <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-tangerine/15 px-5 py-4">
-            <p className="font-semibold text-tangerine">Want a say? Add your track so the mix includes you, then vote.</p>
+            <p className="font-semibold text-tangerine">{t("mix.wantSay")}</p>
             <DeckLink href={`/plan/${shareToken}`} variant="primary" className="!min-h-10 text-sm">
-              🎙 Add my track
+              {t("mix.addMine")}
             </DeckLink>
           </motion.div>
         )}
@@ -411,7 +425,7 @@ export function Mix({ shareToken }: { shareToken: string }) {
               <div className="tape-strip absolute -top-3 left-1/2 h-7 w-36 -translate-x-1/2 rotate-2" aria-hidden />
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-sm font-bold text-magenta-deep">TRACK 01 · TITLE TRACK</span>
+                  <span className="font-mono text-sm font-bold text-magenta-deep">{t("mix.titleTrack")}</span>
                   <FreshBadge a={f.activity} />
                 </div>
                 <h2 className="mt-3 text-4xl font-extrabold text-ink sm:text-5xl">
@@ -423,32 +437,32 @@ export function Mix({ shareToken }: { shareToken: string }) {
                   {f.activity.recurringScheduleText && ` · ${f.activity.recurringScheduleText}`}
                 </p>
                 <p className="hand mt-5 text-2xl leading-snug text-ink">{f.whyItFits}</p>
-                {f.tradeOff && !/^No major/i.test(f.tradeOff) && <p className="mt-2 text-sm text-ink-soft">Trade-off: {f.tradeOff}</p>}
+                {f.tradeOff && !/^No major/i.test(f.tradeOff) && <p className="mt-2 text-sm text-ink-soft">{t("mix.tradeOff", { text: f.tradeOff })}</p>}
                 <div className="mt-6 flex flex-wrap gap-2 text-sm text-ink">
                   <span className="rounded-full bg-paper-2 px-3 py-1.5 font-semibold">💸 {f.cost.displayLabel}</span>
-                  <span className="rounded-full bg-paper-2 px-3 py-1.5 font-semibold" title={travelSourceNote(f.activity.travelEstimateSource) ?? undefined}>
-                    🧭 {travelLabel(f.activity.approxTravelMinutes, f.activity.travelEstimateSource, c.travelMode)}
+                  <span className="rounded-full bg-paper-2 px-3 py-1.5 font-semibold" title={sourceNote(f.activity.travelEstimateSource) ?? undefined}>
+                    🧭 {travel(f.activity.approxTravelMinutes, f.activity.travelEstimateSource, c.travelMode)}
                   </span>
                   {f.activity.durationMinutes && (
-                    <span className="rounded-full bg-paper-2 px-3 py-1.5 font-semibold">⏱ ~{Math.round(f.activity.durationMinutes / 60 * 10) / 10} hrs</span>
+                    <span className="rounded-full bg-paper-2 px-3 py-1.5 font-semibold">⏱ {t("mix.hrsApprox", { n: Math.round(f.activity.durationMinutes / 60 * 10) / 10 })}</span>
                   )}
                 </div>
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <VoteButtons id={f.activity.id} counts={data.reactionCounts[f.activity.id]} mine={votes[f.activity.id]} onVote={vote} />
                   <button type="button" onClick={() => { sfx("click"); setDetail(f); }} className="inline-flex items-center gap-1 font-semibold text-ink underline">
-                    <Info className="h-4 w-4" /> Liner notes
+                    <Info className="h-4 w-4" /> {t("mix.liner")}
                   </button>
                 </div>
               </div>
               <div className="flex flex-col gap-5 self-start rounded-2xl bg-night p-6 text-paper">
                 <div>
-                  <p className="font-mono text-xs uppercase tracking-widest text-fog">Group levels</p>
-                  <p className="mt-1 text-sm text-fog">How this fits each person</p>
+                  <p className="font-mono text-xs uppercase tracking-widest text-fog">{t("mix.levels")}</p>
+                  <p className="mt-1 text-sm text-fog">{t("mix.fitsEach")}</p>
                 </div>
                 <Fits r={f} size="md" />
-                <p className="text-xs text-fog">Taller bar = better fit for that person.</p>
+                <p className="text-xs text-fog">{t("mix.taller")}</p>
                 <p className="text-xs text-fog">
-                  Checked {new Date(f.activity.checkedAt).toLocaleDateString("en-IN")} · {f.activity.sourceName}
+                  {t("mix.checked", { date: day(f.activity.checkedAt) })} · {f.activity.sourceName}
                 </p>
               </div>
             </motion.article>
@@ -456,8 +470,8 @@ export function Mix({ shareToken }: { shareToken: string }) {
             {/* TRACKLIST */}
             {tracks.length > 1 && (
               <section className="mt-16">
-                <p className="font-mono text-xs uppercase tracking-widest text-cyan">The rest of the tape</p>
-                <h2 className="mt-1 text-4xl font-extrabold">Tracklist</h2>
+                <p className="font-mono text-xs uppercase tracking-widest text-cyan">{t("mix.restOfTape")}</p>
+                <h2 className="mt-1 text-4xl font-extrabold">{t("mix.tracklist")}</h2>
                 <ol className="mt-6 space-y-3">
                   {tracks.slice(1).map((r, i) => (
                     <motion.li
@@ -476,7 +490,7 @@ export function Mix({ shareToken }: { shareToken: string }) {
                         </span>
                         <span className="mt-1 block text-sm text-fog">
                           {r.activity.localityName ?? "Hyderabad"} · {r.cost.displayLabel} ·{" "}
-                          {travelLabel(r.activity.approxTravelMinutes, r.activity.travelEstimateSource, c.travelMode)}
+                          {travel(r.activity.approxTravelMinutes, r.activity.travelEstimateSource, c.travelMode)}
                         </span>
                       </button>
                       <Fits r={r} size="sm" />
@@ -498,8 +512,8 @@ export function Mix({ shareToken }: { shareToken: string }) {
               <Cassette label="tape jammed" sublabel="!!" spinning={false} tone="tangerine" className="w-full" />
             </motion.div>
             <div className="text-ink">
-              <h2 className="text-4xl font-extrabold">Tape jammed.</h2>
-              <p className="mt-2 text-ink-soft">Nothing fits all your limits at once. Loosen one and we&apos;ll remix:</p>
+              <h2 className="text-4xl font-extrabold">{t("mix.jammed")}</h2>
+              <p className="mt-2 text-ink-soft">{t("mix.jammedBody")}</p>
               <ul className="mt-5 space-y-3">
                 {data.blockers.map((b) => (
                   <li key={b.code} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-paper-2 p-4">
@@ -512,15 +526,15 @@ export function Mix({ shareToken }: { shareToken: string }) {
                   </li>
                 ))}
               </ul>
-              {!hostToken && <p className="mt-4 text-sm text-ink-soft">Only the host can loosen the limits.</p>}
+              {!hostToken && <p className="mt-4 text-sm text-ink-soft">{t("mix.hostOnly")}</p>}
             </div>
           </motion.section>
         )}
 
         {data.needsConfirmation.length > 0 && (
           <section className="mt-16">
-            <p className="font-mono text-xs uppercase tracking-widest text-tangerine">Bonus tracks</p>
-            <h2 className="mt-1 text-3xl font-extrabold">Could work, prices unconfirmed</h2>
+            <p className="font-mono text-xs uppercase tracking-widest text-tangerine">{t("mix.bonus")}</p>
+            <h2 className="mt-1 text-3xl font-extrabold">{t("mix.couldWork")}</h2>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               {data.needsConfirmation.map((r) => (
                 <button key={r.activity.id} type="button" onClick={() => { sfx("click"); setDetail(r); }} className="panel p-4 text-left hover:border-fog">
@@ -536,57 +550,57 @@ export function Mix({ shareToken }: { shareToken: string }) {
       </main>
       <Footer />
 
-      <Modal open={detail !== null} onClose={() => { setDetail(null); setReporting(false); }} title={detail?.activity.title ?? "Details"}>
+      <Modal open={detail !== null} onClose={() => { setDetail(null); setReporting(false); }} title={detail?.activity.title ?? t("mix.details")}>
         <AnimatePresence mode="wait">
           {detail && (
             <motion.div key={detail.activity.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-ink">
-              <p className="font-mono text-xs uppercase tracking-widest text-ink-soft">Liner notes</p>
+              <p className="font-mono text-xs uppercase tracking-widest text-ink-soft">{t("mix.liner")}</p>
               <h2 className="mt-1 pr-10 text-3xl font-extrabold">{detail.activity.title}</h2>
               <div className="mt-3 flex flex-wrap gap-2">
                 <FreshBadge a={detail.activity} />
               </div>
               <p className="mt-4 text-ink-soft">{detail.activity.shortSummary}</p>
               <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-                <dt className="font-semibold">Cost</dt>
+                <dt className="font-semibold">{t("mix.cost")}</dt>
                 <dd>
                   {detail.cost.displayLabel}
                   {detail.cost.uncertaintyNote && <span className="block text-ink-soft">{detail.cost.uncertaintyNote}</span>}
                 </dd>
-                <dt className="font-semibold">Getting there</dt>
+                <dt className="font-semibold">{t("mix.gettingThere")}</dt>
                 <dd>
-                  {travelLabel(detail.activity.approxTravelMinutes, detail.activity.travelEstimateSource, c.travelMode)}
-                  {travelSourceNote(detail.activity.travelEstimateSource) && (
-                    <span className="block text-ink-soft">{travelSourceNote(detail.activity.travelEstimateSource)}</span>
+                  {travel(detail.activity.approxTravelMinutes, detail.activity.travelEstimateSource, c.travelMode)}
+                  {sourceNote(detail.activity.travelEstimateSource) && (
+                    <span className="block text-ink-soft">{sourceNote(detail.activity.travelEstimateSource)}</span>
                   )}
                 </dd>
                 {detail.activity.recurringScheduleText && (
                   <>
-                    <dt className="font-semibold">When</dt>
+                    <dt className="font-semibold">{t("mix.when")}</dt>
                     <dd>{detail.activity.recurringScheduleText}</dd>
                   </>
                 )}
                 {detail.activity.ageNote && (
                   <>
-                    <dt className="font-semibold">Age</dt>
+                    <dt className="font-semibold">{t("mix.age")}</dt>
                     <dd>{detail.activity.ageNote}</dd>
                   </>
                 )}
                 {detail.activity.bookingRequired !== null && (
                   <>
-                    <dt className="font-semibold">Booking</dt>
-                    <dd>{detail.activity.bookingRequired ? "Book ahead" : "Walk in"}</dd>
+                    <dt className="font-semibold">{t("mix.booking")}</dt>
+                    <dd>{detail.activity.bookingRequired ? t("mix.bookAhead") : t("mix.walkIn")}</dd>
                   </>
                 )}
-                <dt className="font-semibold">Source</dt>
+                <dt className="font-semibold">{t("mix.source")}</dt>
                 <dd>
-                  {detail.activity.sourceAttribution} · checked {new Date(detail.activity.checkedAt).toLocaleDateString("en-IN")}
+                  {t("mix.sourceChecked", { source: detail.activity.sourceAttribution, date: day(detail.activity.checkedAt) })}
                 </dd>
               </dl>
               {detail.unknowns.length > 0 && (
-                <p className="mt-4 rounded-xl bg-tangerine/20 px-3 py-2 text-sm">Still unknown: {detail.unknowns.join(" · ")}</p>
+                <p className="mt-4 rounded-xl bg-tangerine/20 px-3 py-2 text-sm">{t("mix.unknown", { list: detail.unknowns.join(" · ") })}</p>
               )}
               <div className="mt-5">
-                <p className="font-mono text-xs uppercase tracking-widest text-ink-soft">Group levels</p>
+                <p className="font-mono text-xs uppercase tracking-widest text-ink-soft">{t("mix.levels")}</p>
                 <div className="mt-3 rounded-2xl bg-night p-4 text-paper">
                   <Fits r={detail} size="md" />
                 </div>
@@ -598,10 +612,10 @@ export function Mix({ shareToken }: { shareToken: string }) {
                   rel="noreferrer noopener"
                   className="deck-key inline-flex min-h-12 items-center gap-2 rounded-2xl bg-ink px-5 font-display font-bold text-paper"
                 >
-                  Official page <ExternalLink className="h-4 w-4" />
+                  {t("mix.official")} <ExternalLink className="h-4 w-4" />
                 </a>
                 <button type="button" onClick={() => setReporting((r) => !r)} className="font-semibold underline">
-                  Report wrong info
+                  {t("mix.reportWrong")}
                 </button>
               </div>
               {reporting && <ReportForm activityId={detail.activity.id} onDone={() => setReporting(false)} />}
