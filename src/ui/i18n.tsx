@@ -302,6 +302,16 @@ export const MESSAGES = {
   "lobby.keep": { en: "Keep it", te: "ఉంచండి", hi: "रहने दें" },
 
   // Results (the Mix)
+  "mix.crowdTop": {
+    en: "The group agrees: {title} is on repeat for {n} of you.",
+    te: "గ్రూప్ ఒప్పుకుంది: {title} మీలో {n} మందికి నచ్చింది.",
+    hi: "ग्रुप सहमत है: {title} आप में से {n} लोगों को पसंद है।",
+  },
+  "mix.crowdPick": {
+    en: "Group favourite so far: {title} (track {track}) with {n} hearts.",
+    te: "ఇప్పటివరకు గ్రూప్ ఫేవరెట్: {title} (ట్రాక్ {track}), {n} హార్ట్‌లు.",
+    hi: "अब तक ग्रुप की पसंद: {title} (ट्रैक {track}), {n} दिल।",
+  },
   "mix.onRepeat": { en: "On repeat", te: "మళ్లీ మళ్లీ", hi: "बार-बार" },
   "mix.skip": { en: "Skip", te: "వద్దు", hi: "छोड़ें" },
   "mix.thanks": { en: "Thanks! We'll check it.", te: "ధన్యవాదాలు! మేము చెక్ చేస్తాం.", hi: "धन्यवाद! हम जाँच करेंगे।" },
@@ -331,6 +341,11 @@ export const MESSAGES = {
   "mix.person": { en: "person", te: "వ్యక్తి", hi: "व्यक्ति" },
   "mix.friends": { en: "friends", te: "స్నేహితులు", hi: "दोस्तों" },
   "mix.bside": { en: " · B-side (broke mode)", te: " · B-సైడ్ (broke mode)", hi: " · B-साइड (broke mode)" },
+  "mix.picture": { en: "Share picture", te: "చిత్రం షేర్ చేయండి", hi: "तस्वीर शेयर करें" },
+  "mix.pictureMaking": { en: "Making it…", te: "తయారవుతోంది…", hi: "बन रही है…" },
+  "mix.pictureTitle": { en: "Our Rally plan", te: "మన Rally ప్లాన్", hi: "हमारा Rally प्लान" },
+  "mix.pictureSaved": { en: "Picture saved. Post it to your story!", te: "చిత్రం సేవ్ అయింది. మీ స్టోరీలో పెట్టండి!", hi: "तस्वीर सेव हो गई। अपनी स्टोरी पर डालें!" },
+  "mix.pictureFailed": { en: "Couldn't make the picture. Try again.", te: "చిత్రం తయారు కాలేదు. మళ్లీ ప్రయత్నించండి.", hi: "तस्वीर नहीं बन पाई। फिर कोशिश करें।" },
   "mix.waMsg": { en: "Our Rally mix for {when}: {top}", te: "{when} కోసం మన Rally మిక్స్: {top}", hi: "{when} के लिए हमारा Rally मिक्स: {top}" },
   "mix.waMore": { en: " + {n} more picks", te: " + మరో {n} ఎంపికలు", hi: " + {n} और विकल्प" },
   "mix.waMoreOne": { en: " + 1 more pick", te: " + మరో 1 ఎంపిక", hi: " + 1 और विकल्प" },

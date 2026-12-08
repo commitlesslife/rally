@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { ExternalLink, Heart, Info, RotateCcw, SkipForward } from "lucide-react";
+import { ExternalLink, Heart, ImageIcon, Info, RotateCcw, SkipForward } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -334,6 +334,38 @@ export function Mix({ shareToken }: { shareToken: string }) {
     }
   }
 
+  const [picturing, setPicturing] = useState(false);
+  /** Story-sized picture of the plan: share it where supported, else download it. */
+  async function sharePicture() {
+    if (picturing) return;
+    setPicturing(true);
+    try {
+      const res = await fetch(`/api/plans/${shareToken}/card`);
+      if (!res.ok) throw new Error(String(res.status));
+      const blob = await res.blob();
+      const file = new File([blob], "rally-plan.png", { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: t("mix.pictureTitle") });
+        } catch {
+          // closed the share sheet: nothing to do
+        }
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "rally-plan.png";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast({ title: t("mix.pictureSaved"), emoji: "🖼", tone: "lime", silent: true });
+    } catch {
+      toast({ title: t("mix.pictureFailed"), emoji: "⚠️", tone: "tangerine", silent: true });
+    } finally {
+      setPicturing(false);
+    }
+  }
+
   async function share() {
     const url = `${window.location.origin}/plan/${shareToken}/results`;
     if (navigator.share) {
@@ -384,6 +416,11 @@ export function Mix({ shareToken }: { shareToken: string }) {
   const from = HYDERABAD_LOCALITIES.find((l) => l.id === c.originLocalityId)?.name ?? c.originLabel;
   const tracks = [data.featured, ...data.alternates].filter(Boolean) as Ranked[];
   const f = data.featured;
+  // Group favourite: most hearts (net of skips), once at least two people loved it.
+  const crowd = tracks
+    .map((r, i) => ({ r, i, c: data.reactionCounts[r.activity.id] ?? { like: 0, not_for_us: 0 } }))
+    .filter((x) => x.c.like >= 2)
+    .sort((x, y) => y.c.like - y.c.not_for_us - (x.c.like - x.c.not_for_us) || x.i - y.i)[0];
 
   return (
     <>
@@ -422,6 +459,9 @@ export function Mix({ shareToken }: { shareToken: string }) {
             >
               💬 WhatsApp
             </a>
+            <DeckButton variant="ghost" sound="click" onClick={() => void sharePicture()} disabled={picturing}>
+              <ImageIcon className="h-4 w-4" /> {picturing ? t("mix.pictureMaking") : t("mix.picture")}
+            </DeckButton>
             <DeckButton
               variant="ghost"
               sound="rewind"
@@ -445,6 +485,19 @@ export function Mix({ shareToken }: { shareToken: string }) {
               {t("mix.addMine")}
             </DeckLink>
           </motion.div>
+        )}
+
+        {crowd && (
+          <motion.p
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-6 flex flex-wrap items-center gap-2 rounded-2xl bg-magenta/15 px-5 py-4 font-semibold text-magenta"
+          >
+            <Heart className="h-5 w-5 fill-current" aria-hidden />
+            {crowd.i === 0
+              ? t("mix.crowdTop", { title: crowd.r.activity.title, n: crowd.c.like })
+              : t("mix.crowdPick", { title: crowd.r.activity.title, n: crowd.c.like, track: trackNo(crowd.i + 1) })}
+          </motion.p>
         )}
 
         {f ? (

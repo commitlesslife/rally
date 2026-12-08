@@ -67,6 +67,11 @@ test("host records a mix, a friend adds a track, the mix plays", async ({ browse
   await expect(page.getByText(/TITLE TRACK/i).first()).toBeVisible();
   await expect(page.getByRole("link", { name: /WhatsApp/ })).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=/);
 
+  // The share picture renders as a story-sized PNG.
+  const card = await page.request.get(new URL(inviteUrl).pathname.replace(/^\/plan\//, "/api/plans/") + "/card");
+  expect(card.status()).toBe(200);
+  expect(card.headers()["content-type"]).toContain("image/png");
+
   expect(errors, "no page errors or CSP violations").toEqual([]);
   await host.close();
   await friend.close();
