@@ -376,6 +376,7 @@ export const MESSAGES = {
   "map.hide": { en: "Hide map", te: "మ్యాప్ దాచు", hi: "नक्शा छिपाएँ" },
   "map.start": { en: "Start", te: "ప్రారంభం", hi: "शुरुआत" },
   "map.note": { en: "Numbers match the tracklist. Map © OpenStreetMap contributors.", te: "నంబర్లు ట్రాక్‌లిస్ట్‌కి సరిపోతాయి. మ్యాప్ © OpenStreetMap contributors.", hi: "नंबर ट्रैकलिस्ट से मेल खाते हैं। नक्शा © OpenStreetMap contributors." },
+  "mix.tickets": { en: "Tickets & details", te: "టికెట్లు & వివరాలు", hi: "टिकट और जानकारी" },
 } satisfies Record<string, Entry>;
 
 export type MessageKey = keyof typeof MESSAGES;

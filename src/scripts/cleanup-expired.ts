@@ -8,7 +8,7 @@ async function main() {
   }
   const r = await purgeExpiredData();
   console.log(
-    `Cleanup complete: ${r.plans} plans, ${r.participants} participants, ${r.rateLimitRows} rate-limit rows removed.`,
+    `Cleanup complete: ${r.plans} plans, ${r.participants} participants, ${r.rateLimitRows} rate-limit rows, ${r.endedEvents} ended events removed.`,
   );
   await getPool()?.end();
 }

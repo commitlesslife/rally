@@ -15,6 +15,7 @@ describe("Seed import command modes", () => {
   it("parses explicit --mode=demo and --mode=pilot flags", () => {
     expect(resolveSeedMode(["--mode=demo"])).toBe("demo");
     expect(resolveSeedMode(["--mode=pilot"])).toBe("pilot");
+    expect(resolveSeedMode(["--mode=reference"])).toBe("reference");
     expect(() => resolveSeedMode(["--mode=invalid"])).toThrow(/Invalid catalog seed mode/);
   });
 
@@ -31,5 +32,10 @@ describe("Seed import command modes", () => {
     await expect(runSeedImport({ mode: "demo" })).rejects.toThrow(
       /DATABASE_URL is not configured/,
     );
+  });
+
+  it("reference seed skips demo validation and only needs a database to write", async () => {
+    delete process.env.DATABASE_URL;
+    await expect(runSeedImport({ mode: "reference" })).rejects.toThrow(/DATABASE_URL is not configured/);
   });
 });

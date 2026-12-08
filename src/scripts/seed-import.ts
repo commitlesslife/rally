@@ -19,15 +19,21 @@ import {
 import { validateCatalogSeed } from "./seed-validate";
 import { seedPoint } from "@/content/geo";
 
-export type CatalogSeedMode = "demo" | "pilot";
+/**
+ * demo: everything incl. demo places (local dev).
+ * pilot: refuses any demo/placeholder record.
+ * reference: only the city, localities and real (non-demo) sources, no places.
+ *   Use it to prepare a production database for imports (OSM, Overture, AllEvents).
+ */
+export type CatalogSeedMode = "demo" | "pilot" | "reference";
 
 export function resolveSeedMode(argv: string[] = process.argv.slice(2)): CatalogSeedMode {
   const modeArg = argv.find((arg) => arg.startsWith("--mode="));
   const raw = modeArg ? modeArg.slice("--mode=".length) : (process.env.CATALOG_MODE ?? "demo");
-  if (raw === "demo" || raw === "pilot") {
+  if (raw === "demo" || raw === "pilot" || raw === "reference") {
     return raw;
   }
-  throw new Error(`Invalid catalog seed mode "${raw}". Expected "demo" or "pilot".`);
+  throw new Error(`Invalid catalog seed mode "${raw}". Expected "demo", "pilot" or "reference".`);
 }
 
 export async function runSeedImport(options: {
@@ -38,13 +44,16 @@ export async function runSeedImport(options: {
   mode: CatalogSeedMode;
   activitiesCount: number;
 }> {
-  const targetSources = options.sources ?? SEED_SOURCES;
-  const targetActivities = options.activities ?? SEED_ACTIVITIES;
+  const reference = options.mode === "reference";
+  const targetSources = (options.sources ?? SEED_SOURCES).filter(
+    (s) => !reference || s.permissionState === "permitted",
+  );
+  const targetActivities = reference ? [] : (options.activities ?? SEED_ACTIVITIES);
 
   const check = validateCatalogSeed(targetSources, targetActivities, {
     pilotMode: options.mode === "pilot",
   });
-  if (!check.valid) {
+  if (!reference && !check.valid) {
     throw new Error(
       `Seed validation failed (${options.mode} mode):\n${check.errors.join("\n")}`,
     );
@@ -107,6 +116,10 @@ export async function runSeedImport(options: {
           checkedAt: new Date(s.checkedAt),
         },
       });
+  }
+
+  if (reference) {
+    return { mode: options.mode, activitiesCount: 0 };
   }
 
   for (const v of SEED_VENUES) {

@@ -1,12 +1,15 @@
-import { eq, lt, or } from "drizzle-orm";
+import { and, eq, lt, or } from "drizzle-orm";
+import { ALLEVENTS_SOURCE_ID } from "@/content/seed/hyderabad-catalog";
 import { getDb } from "@/db";
-import { participants, plans, rateLimits } from "@/db/schema";
+import { activities, participants, plans, rateLimits } from "@/db/schema";
 import { PersistenceError, getMemoryState, shouldUsePostgres } from "./store";
 
 export interface CleanupResult {
   plans: number;
   participants: number;
   rateLimitRows: number;
+  /** AllEvents events that have ended (their terms: remove them from storage). */
+  endedEvents: number;
 }
 
 /**
@@ -30,10 +33,15 @@ export async function purgeExpiredData(now: Date = new Date()): Promise<CleanupR
       .delete(rateLimits)
       .where(lt(rateLimits.windowStart, dayAgo))
       .returning({ key: rateLimits.key });
+    const endedEvents = await db
+      .delete(activities)
+      .where(and(eq(activities.sourceId, ALLEVENTS_SOURCE_ID), lt(activities.endAt, now)))
+      .returning({ id: activities.id });
     return {
       plans: deletedPlans.length,
       participants: deletedParticipants.length,
       rateLimitRows: deletedRl.length,
+      endedEvents: endedEvents.length,
     };
   }
 
@@ -47,5 +55,5 @@ export async function purgeExpiredData(now: Date = new Date()): Promise<CleanupR
       removed += 1;
     }
   }
-  return { plans: removed, participants: 0, rateLimitRows: 0 };
+  return { plans: removed, participants: 0, rateLimitRows: 0, endedEvents: 0 };
 }

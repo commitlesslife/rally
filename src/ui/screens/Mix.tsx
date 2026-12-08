@@ -648,7 +648,7 @@ export function Mix({ shareToken }: { shareToken: string }) {
                   rel="noreferrer noopener"
                   className="deck-key inline-flex min-h-12 items-center gap-2 rounded-2xl bg-ink px-5 font-display font-bold text-paper"
                 >
-                  {t("mix.official")} <ExternalLink className="h-4 w-4" />
+                  {detail.activity.kind === "event" ? t("mix.tickets") : t("mix.official")} <ExternalLink className="h-4 w-4" />
                 </a>
                 <button type="button" onClick={() => setReporting((r) => !r)} className="font-semibold underline">
                   {t("mix.reportWrong")}

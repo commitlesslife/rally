@@ -1,7 +1,7 @@
 export interface SeedSource {
   id: string;
   providerName: string;
-  sourceType: "demo_fixture" | "organizer_submitted" | "official_tourism" | "osm_odbl" | "overture_cdla";
+  sourceType: "demo_fixture" | "organizer_submitted" | "official_tourism" | "osm_odbl" | "overture_cdla" | "event_partner";
   termsUrl: string | null;
   allowedFields: string[];
   retentionPolicy: string;
@@ -118,6 +118,23 @@ export const OVERTURE_SOURCE: SeedSource = {
   notes: "Imported with src/scripts/import-overture.ts into catalog_candidates, then reviewed in /admin.",
 };
 
+export const ALLEVENTS_SOURCE_ID = "src_allevents";
+
+/** Public events in Hyderabad from the AllEvents API, shown with written permission from AllEvents. */
+export const ALLEVENTS_SOURCE: SeedSource = {
+  id: ALLEVENTS_SOURCE_ID,
+  providerName: "AllEvents",
+  sourceType: "event_partner",
+  termsUrl: "https://developer.allevents.in/",
+  allowedFields: ["name", "start", "end", "venue", "location", "category", "price", "event_url"],
+  retentionPolicy:
+    "Written permission from AllEvents (Dec 2026). Keep links exactly as given (UTM intact); delete events once they end; no images or descriptions stored.",
+  attributionText: "Event listing by AllEvents",
+  permissionState: "permitted",
+  checkedAt: "2026-12-08T00:00:00+05:30",
+  notes: "Imported with src/scripts/import-allevents.ts (--publish writes to activities).",
+};
+
 export const SEED_SOURCES: SeedSource[] = [
   {
     id: "src_rally_demo_hyd",
@@ -145,6 +162,7 @@ export const SEED_SOURCES: SeedSource[] = [
   },
   OSM_SOURCE,
   OVERTURE_SOURCE,
+  ALLEVENTS_SOURCE,
 ];
 
 export const SEED_VENUES: SeedVenue[] = [
