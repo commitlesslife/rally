@@ -1,7 +1,7 @@
 export interface SeedSource {
   id: string;
   providerName: string;
-  sourceType: "demo_fixture" | "organizer_submitted" | "official_tourism" | "osm_odbl" | "overture_cdla" | "event_partner";
+  sourceType: "demo_fixture" | "organizer_submitted" | "official_tourism" | "osm_odbl" | "overture_cdla" | "event_partner" | "rally_research";
   termsUrl: string | null;
   allowedFields: string[];
   retentionPolicy: string;
@@ -135,6 +135,23 @@ export const ALLEVENTS_SOURCE: SeedSource = {
   notes: "Imported with src/scripts/import-allevents.ts (--publish writes to activities).",
 };
 
+export const CURATED_SOURCE_ID = "src_rally_curated";
+
+/** Places researched and checked by the Rally team against official sources (each row keeps its links). */
+export const CURATED_SOURCE: SeedSource = {
+  id: CURATED_SOURCE_ID,
+  providerName: "Rally team research",
+  sourceType: "rally_research",
+  termsUrl: null,
+  allowedFields: ["title", "summary", "category", "location", "hours", "price", "official_url"],
+  retentionPolicy:
+    "Facts checked against each place's official website or government page; summaries are our own wording. Re-check every 90 days.",
+  attributionText: "Checked by the Rally team",
+  permissionState: "permitted",
+  checkedAt: "2026-12-07T12:00:00+05:30",
+  notes: "Loaded with src/scripts/import-curated.ts from the reviewed research sheet.",
+};
+
 export const SEED_SOURCES: SeedSource[] = [
   {
     id: "src_rally_demo_hyd",
@@ -163,6 +180,7 @@ export const SEED_SOURCES: SeedSource[] = [
   OSM_SOURCE,
   OVERTURE_SOURCE,
   ALLEVENTS_SOURCE,
+  CURATED_SOURCE,
 ];
 
 export const SEED_VENUES: SeedVenue[] = [

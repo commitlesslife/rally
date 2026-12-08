@@ -28,7 +28,8 @@
     "db:restore": "tsx src/scripts/db-restore.ts",
     "e2e": "playwright test",
     "db:seed:reference": "tsx src/scripts/seed-import.ts --mode=reference",
-    "import:allevents": "tsx src/scripts/import-allevents.ts"
+    "import:allevents": "tsx src/scripts/import-allevents.ts",
+    "import:curated": "tsx src/scripts/import-curated.ts"
   },
   "dependencies": {
     "@sentry/nextjs": "^11.24.0",
