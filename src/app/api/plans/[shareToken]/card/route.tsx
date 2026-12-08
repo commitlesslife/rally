@@ -46,7 +46,9 @@ export async function GET(request: Request, context: { params: Promise<{ shareTo
     const photo = top?.activity.imageUrl ? new URL(top.activity.imageUrl, request.url).toString() : null;
     const credit =
       top?.activity.imageUrl && top.activity.imageCredit
-        ? `Photo: ${top.activity.imageCredit} · ${top.activity.imageLicense ?? ""}`
+        ? top.activity.imageSourceUrl
+          ? `Photo: ${top.activity.imageCredit} · ${top.activity.imageLicense ?? ""}`
+          : top.activity.imageCredit
         : null;
 
     return new ImageResponse(

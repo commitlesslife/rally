@@ -48,12 +48,14 @@ describe("curated places import", () => {
     expect(errors).toHaveLength(7);
   });
 
-  it("accepts a photo only with its credit and licence", () => {
+  it("labels every photo, and needs a licence for photos from a source page", () => {
     const photo = { imageUrl: "/photos/act_cur_chowmahalla_palace.jpg", imageCredit: "A. Photographer", imageLicense: "CC BY-SA 4.0", imageSourceUrl: "https://commons.wikimedia.org/wiki/File:X.jpg" };
     expect(validateCurated([{ ...good, ...photo }]).errors).toEqual([]);
     expect(validateCurated([{ ...good, ...photo, imageCredit: null }]).errors).toHaveLength(1);
     expect(validateCurated([{ ...good, ...photo, imageLicense: null }]).errors).toHaveLength(1);
-    expect(validateCurated([{ ...good, ...photo, imageCredit: "Rally", imageLicense: "© Rally", imageSourceUrl: null }]).errors).toEqual([]);
+    expect(validateCurated([{ ...good, ...photo, imageCredit: "Habitat Cafe", imageLicense: null, imageSourceUrl: null }]).errors).toEqual([]);
+    expect(validateCurated([{ ...good, ...photo, imageGallery: ["/photos/x_2.jpg", "/photos/x_3.jpg"] }]).errors).toEqual([]);
+    expect(validateCurated([{ ...good, imageGallery: ["/photos/x_2.jpg"] }]).errors).toHaveLength(1); // gallery without a main photo
     expect(validateCurated([{ ...good, ...photo, imageUrl: "https://evil.example/x.jpg" }]).errors).toHaveLength(1);
   });
 

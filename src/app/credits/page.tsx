@@ -43,7 +43,7 @@ export default function CreditsPage() {
         <p>
           Place photos come from <A href="https://commons.wikimedia.org/">Wikimedia Commons</A> under free licences
           (CC BY, CC BY-SA or public domain), resized for the web. Each photo shows its author and licence and links
-          to its original page. Photos credited to Rally were taken by the Rally team.
+          to its original page. Other place photos were shared by the venues themselves, who agreed to their use in Rally.
         </p>
       </Section>
 

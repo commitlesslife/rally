@@ -36,6 +36,13 @@
       "when": 1796734623845,
       "tag": "0004_rain_plan_and_hours",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796736822236,
+      "tag": "0005_activity_photo_gallery",
+      "breakpoints": true
     }
   ]
 }

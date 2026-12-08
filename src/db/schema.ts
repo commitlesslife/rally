@@ -137,6 +137,8 @@ export const activities = pgTable(
     imageCredit: text("image_credit"),
     imageLicense: text("image_license"),
     imageSourceUrl: text("image_source_url"),
+    // Extra photos (same credit as imageUrl), shown in the details popup
+    imageGallery: jsonb("image_gallery").$type<string[]>(),
     // [{ days: [0..6], open: "HH:MM", close: "HH:MM" }] in IST; null = not confirmed
     openingHours: jsonb("opening_hours").$type<OpeningHours>(),
     sourceId: text("source_id")

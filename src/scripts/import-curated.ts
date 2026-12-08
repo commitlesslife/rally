@@ -45,11 +45,12 @@ export const curatedRowSchema = z
     dataStatus: z.enum(["verified_current", "source_listed", "needs_confirmation"]),
     checkedAt: z.string().datetime({ offset: true }),
     sourceRecordId: z.string().min(1).max(200),
-    // Optional photo: self-hosted under /photos, always with its credit and licence (plus a source link for others' photos).
+    // Optional photo: self-hosted under /photos. Free-licence photos carry author, licence and source; venue photos just the venue name.
     imageUrl: z.string().regex(/^\/photos\/[a-z0-9_-]+\.(jpg|jpeg|webp|png)$/).nullable().optional(),
     imageCredit: z.string().trim().min(2).max(200).nullable().optional(),
     imageLicense: z.string().trim().min(2).max(80).nullable().optional(),
     imageSourceUrl: z.string().url().nullable().optional(),
+    imageGallery: z.array(z.string().regex(/^\/photos\/[a-z0-9_-]+\.(jpg|jpeg|webp|png)$/)).max(4).nullable().optional(),
     // Structured hours (IST), only when the official source states them clearly.
     openingHours: z
       .array(
@@ -78,8 +79,15 @@ export const curatedRowSchema = z
     if (r.priceMinPaise !== null && r.priceMaxPaise !== null && r.priceMinPaise > r.priceMaxPaise) {
       ctx.addIssue({ code: "custom", path: ["priceMaxPaise"], message: "max below min" });
     }
-    if (r.imageUrl && !(r.imageCredit && r.imageLicense)) {
-      ctx.addIssue({ code: "custom", path: ["imageCredit"], message: "a photo needs its credit and licence" });
+    if (r.imageGallery?.length && !r.imageUrl) {
+      ctx.addIssue({ code: "custom", path: ["imageGallery"], message: "a gallery needs a main photo" });
+    }
+    // Every photo is labelled; a photo from someone else's page (source link) also needs its licence.
+    if (r.imageUrl && !r.imageCredit) {
+      ctx.addIssue({ code: "custom", path: ["imageCredit"], message: "a photo needs a credit or venue name" });
+    }
+    if (r.imageSourceUrl && !r.imageLicense) {
+      ctx.addIssue({ code: "custom", path: ["imageLicense"], message: "a photo from a source page needs its licence" });
     }
     if ((r.lat === null) !== (r.lng === null)) {
       ctx.addIssue({ code: "custom", path: ["lat"], message: "lat and lng go together" });
@@ -142,6 +150,7 @@ async function main() {
       imageCredit: r.imageCredit ?? null,
       imageLicense: r.imageLicense ?? null,
       imageSourceUrl: r.imageSourceUrl ?? null,
+      imageGallery: r.imageGallery ?? null,
       openingHours: r.openingHours ?? null,
     };
     const { id: _id, ...update } = values;

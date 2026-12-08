@@ -35,6 +35,7 @@ interface Activity {
   imageCredit?: string | null;
   imageLicense?: string | null;
   imageSourceUrl?: string | null;
+  imageGallery?: string[] | null;
   kind: string;
   title: string;
   shortSummary: string;
@@ -98,21 +99,48 @@ interface MixResponse {
 type Vote = "like" | "not_for_us";
 
 /** A place photo with its required credit (author · licence), linked to the original. */
-function PlacePhoto({ a, className = "" }: { a: Activity; className?: string }) {
+function PlacePhoto({ a, className = "", gallery = false }: { a: Activity; className?: string; gallery?: boolean }) {
   const { t } = useI18n();
-  if (!a.imageUrl) return null;
+  const photos = a.imageUrl ? [a.imageUrl, ...(a.imageGallery ?? []).filter((u) => u !== a.imageUrl)] : [];
+  const [shown, setShown] = useState(0);
+  if (photos.length === 0) return null;
+  const src = photos[Math.min(shown, photos.length - 1)];
   return (
-    <figure className={`relative overflow-hidden rounded-2xl bg-night-3 ${className}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- small self-hosted photos; next/image adds nothing here */}
-      <img src={a.imageUrl} alt={a.title} loading="lazy" className="h-full w-full object-cover" />
-      {a.imageCredit && (
-        <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pb-1.5 pt-6 text-[11px] text-white">
-          <a href={a.imageSourceUrl ?? undefined} target="_blank" rel="noreferrer noopener" className="underline-offset-2 hover:underline">
-            {t("photo.credit", { credit: a.imageCredit, license: a.imageLicense ?? "" })}
-          </a>
-        </figcaption>
+    <div className={gallery ? "mt-4" : ""}>
+      <figure className={`relative overflow-hidden rounded-2xl bg-night-3 ${className}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- small self-hosted photos; next/image adds nothing here */}
+        <img src={src} alt={a.title} loading="lazy" className="h-full w-full object-cover" />
+        {a.imageCredit && (
+          <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pb-1.5 pt-6 text-[11px] text-white">
+            {a.imageSourceUrl ? (
+              <a href={a.imageSourceUrl} target="_blank" rel="noreferrer noopener" className="underline-offset-2 hover:underline">
+                {t("photo.credit", { credit: a.imageCredit, license: a.imageLicense ?? "" })}
+              </a>
+            ) : (
+              // Venue's own photo: just the venue name
+              a.imageCredit
+            )}
+          </figcaption>
+        )}
+      </figure>
+      {gallery && photos.length > 1 && (
+        <div className="mt-2 flex gap-2" role="group" aria-label={t("photo.more")}>
+          {photos.map((u, i) => (
+            <button
+              key={u}
+              type="button"
+              aria-pressed={i === shown}
+              aria-label={t("photo.n", { n: i + 1, total: photos.length })}
+              onClick={() => setShown(i)}
+              className={`h-14 w-20 overflow-hidden rounded-lg ring-2 ${i === shown ? "ring-magenta" : "ring-transparent opacity-70 hover:opacity-100"}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- small self-hosted thumbnail */}
+              <img src={u} alt="" loading="lazy" className="h-full w-full object-cover" />
+            </button>
+          ))}
+        </div>
       )}
-    </figure>
+    </div>
   );
 }
 
@@ -679,7 +707,7 @@ export function Mix({ shareToken }: { shareToken: string }) {
               <div className="mt-3 flex flex-wrap gap-2">
                 <FreshBadge a={detail.activity} />
               </div>
-              <PlacePhoto a={detail.activity} className="mt-4 aspect-[16/9] w-full" />
+              <PlacePhoto key={detail.activity.id} a={detail.activity} gallery className="aspect-[16/9] w-full" />
               <p className="mt-4 text-ink-soft">{detail.activity.shortSummary}</p>
               <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
                 <dt className="font-semibold">{t("mix.cost")}</dt>

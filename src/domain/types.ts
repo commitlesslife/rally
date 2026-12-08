@@ -86,6 +86,8 @@ export interface CatalogActivity {
   imageCredit?: string | null;
   imageLicense?: string | null;
   imageSourceUrl?: string | null;
+  /** More photos of the place (same credit), for the details popup. */
+  imageGallery?: string[] | null;
   /** Structured opening hours (IST); null when not confirmed. */
   openingHours?: OpeningHours | null;
   sourceId: string;

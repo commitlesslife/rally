@@ -279,6 +279,7 @@ export async function listCatalogActivities(cityId: string): Promise<CatalogActi
           imageCredit: r.imageCredit ?? null,
           imageLicense: r.imageLicense ?? null,
           imageSourceUrl: r.imageSourceUrl ?? null,
+          imageGallery: r.imageGallery ?? null,
           openingHours: r.openingHours ?? null,
           sourceId: r.sourceId,
           sourceName: src?.providerName ?? "Source",
