@@ -48,7 +48,7 @@ export function FitEqualizer({
             />
           </div>
           {size === "md" && (
-            <span className="max-w-14 truncate font-mono text-[10px] uppercase tracking-wide opacity-70">{f.name}</span>
+            <span className="max-w-14 truncate font-mono text-[10px] uppercase tracking-wide">{f.name}</span>
           )}
           <span className="sr-only">
             {f.name}: {f.band}
