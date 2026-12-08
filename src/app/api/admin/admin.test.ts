@@ -19,6 +19,7 @@ import { GET as overview } from "./overview/route";
 import { POST as createActivity } from "./activities/route";
 import { PATCH as patchActivity } from "./activities/[id]/route";
 import { PATCH as resolveReport } from "./reports/[id]/route";
+import { PATCH as patchCandidates } from "./candidates/route";
 import { POST as submitReport } from "@/app/api/catalog/report/route";
 
 const PASSWORD = "correct-horse-battery";
@@ -109,6 +110,17 @@ describe("health check", () => {
 });
 
 describe("admin API (memory mode)", () => {
+  it("bulk candidate review accepts one id or a list, never both or empty", async () => {
+    signIn();
+    const patch = (body: unknown) => patchCandidates(json(body, "PATCH"));
+    expect((await patch({ id: "osm:node/1", ids: ["osm:node/2"], status: "rejected" })).status).toBe(400);
+    expect((await patch({ ids: [], status: "rejected" })).status).toBe(400);
+    expect((await patch({ status: "rejected" })).status).toBe(400);
+    expect((await patch({ ids: Array.from({ length: 101 }, (_, i) => `osm:node/${i}`), status: "rejected" })).status).toBe(400);
+    // Valid shapes reach the store (no queue without Postgres, so nothing is found).
+    expect((await patch({ ids: ["osm:node/1", "osm:node/2"], status: "rejected" })).status).toBe(404);
+  });
+
   it("rejects unauthenticated requests and bad passwords", async () => {
     expect((await overview()).status).toBe(401);
     expect((await login(json({ password: "wrong-password" }))).status).toBe(401);
