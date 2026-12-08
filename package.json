@@ -29,7 +29,8 @@
     "e2e": "playwright test",
     "db:seed:reference": "tsx src/scripts/seed-import.ts --mode=reference",
     "import:allevents": "tsx src/scripts/import-allevents.ts",
-    "import:curated": "tsx src/scripts/import-curated.ts"
+    "import:curated": "tsx src/scripts/import-curated.ts",
+    "import:daytrips": "tsx src/scripts/import-daytrips.ts"
   },
   "dependencies": {
     "@sentry/nextjs": "^11.24.0",
