@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { curatedValidUntil, validateCurated } from "./import-curated";
+import { validateCurated } from "./import-curated";
 
 const good = {
   id: "act_cur_chowmahalla_palace",
@@ -57,8 +57,7 @@ describe("curated places import", () => {
     expect(validateCurated([{ ...good, ...photo, imageUrl: "https://evil.example/x.jpg" }]).errors).toHaveLength(1);
   });
 
-  it("flags duplicate ids and sets a 90-day re-check", () => {
+  it("flags duplicate ids", () => {
     expect(validateCurated([good, good]).errors).toEqual(["row 1: duplicate id act_cur_chowmahalla_palace"]);
-    expect(curatedValidUntil(good.checkedAt).toISOString()).toBe("2027-03-07T06:30:00.000Z");
   });
 });

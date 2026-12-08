@@ -150,7 +150,7 @@ async function main() {
       sourceLicense: "Rally team research (facts from official sources)",
       permissionStatus: "permitted" as const,
       checkedAt: at,
-      validUntil: new Date(at.getTime() + 90 * 86_400_000),
+      validUntil: null, // no expiry; the checked date is shown instead
     };
     const { id: _id, ...update } = values;
     void _id;

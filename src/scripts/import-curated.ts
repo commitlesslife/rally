@@ -106,11 +106,6 @@ export function validateCurated(input: unknown): { rows: CuratedRow[]; errors: s
   return { rows, errors };
 }
 
-/** Re-check facts 90 days after they were checked. */
-export function curatedValidUntil(checkedAt: string): Date {
-  return new Date(new Date(checkedAt).getTime() + 90 * 86_400_000);
-}
-
 async function main() {
   const file = process.argv.find((a) => a.startsWith("--file="))?.slice("--file=".length);
   if (!file) throw new Error("Pass --file=path/to/curated_places.json");
@@ -141,7 +136,8 @@ async function main() {
       sourceLicense: "Rally team research (facts from official sources)",
       permissionStatus: "permitted" as const,
       checkedAt: new Date(r.checkedAt),
-      validUntil: curatedValidUntil(r.checkedAt),
+      // No expiry: places stay listed and show the date they were last checked.
+      validUntil: null,
       imageUrl: r.imageUrl ?? null,
       imageCredit: r.imageCredit ?? null,
       imageLicense: r.imageLicense ?? null,
