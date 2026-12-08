@@ -327,6 +327,14 @@ describe("Rally deterministic domain engine (acceptance scenarios)", () => {
     expect(ids2).toEqual(["sb_far"]);
   });
 
+  it("12. Blocker messages agree in number (1 option needs / 2 options need)", () => {
+    const tooLong = (id: string) => makeActivity({ id, durationMinutes: 600 });
+    const one = generateRecommendations([tooLong("a")], makePlan({ durationMinutes: 180 }), []);
+    expect(one.blockers.find((b) => b.code === "duration")?.label).toBe("1 option needs more than 3 hrs");
+    const two = generateRecommendations([tooLong("a"), tooLong("b")], makePlan({ durationMinutes: 180 }), []);
+    expect(two.blockers.find((b) => b.code === "duration")?.label).toBe("2 options need more than 3 hrs");
+  });
+
   it("10. 'Why it fits' counts everyone who matched, not only strong fits", () => {
     const park = makeActivity({ id: "park", tagIds: ["tag_walks", "tag_quiet_gardens"] });
     const person = (id: string, interestTagIds: string[]): ParticipantPreference => ({

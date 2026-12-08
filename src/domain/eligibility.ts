@@ -165,7 +165,7 @@ export function filterEligibleActivities(
   if (counts.unconfirmed_price > 0) {
     blockers.push({
       code: "unconfirmed_price",
-      label: `${counts.unconfirmed_price} option${counts.unconfirmed_price > 1 ? "s" : ""} have unconfirmed prices`,
+      label: `${counts.unconfirmed_price} option${counts.unconfirmed_price > 1 ? "s have" : " has"} unconfirmed prices`,
       eliminatedCount: counts.unconfirmed_price,
       relaxActionLabel: "Include places with price to confirm",
     });
@@ -173,7 +173,7 @@ export function filterEligibleActivities(
   if (counts.event_window > 0) {
     blockers.push({
       code: "event_window",
-      label: `${counts.event_window} event${counts.event_window > 1 ? "s" : ""} fall outside your outing window`,
+      label: `${counts.event_window} event${counts.event_window > 1 ? "s fall" : " falls"} outside your outing window`,
       eliminatedCount: counts.event_window,
       relaxActionLabel: "Try another date or time",
     });
@@ -189,7 +189,7 @@ export function filterEligibleActivities(
   if (counts.travel_time > 0) {
     blockers.push({
       code: "travel_time",
-      label: `${counts.travel_time} option${counts.travel_time > 1 ? "s" : ""} are farther than ${plan.maxTravelMinutes} min`,
+      label: `${counts.travel_time} option${counts.travel_time > 1 ? "s are" : " is"} farther than ${plan.maxTravelMinutes} min`,
       eliminatedCount: counts.travel_time,
       relaxActionLabel: "Widen travel time",
     });
@@ -197,7 +197,7 @@ export function filterEligibleActivities(
   if (counts.duration > 0) {
     blockers.push({
       code: "duration",
-      label: `${counts.duration} option${counts.duration > 1 ? "s" : ""} need more than ${Math.round(plan.durationMinutes / 60)} hrs`,
+      label: `${counts.duration} option${counts.duration > 1 ? "s need" : " needs"} more than ${Math.round(plan.durationMinutes / 60)} hrs`,
       eliminatedCount: counts.duration,
       relaxActionLabel: "Allow more time",
     });
@@ -205,7 +205,7 @@ export function filterEligibleActivities(
   if (counts.group_size > 0) {
     blockers.push({
       code: "group_size",
-      label: `${counts.group_size} option${counts.group_size > 1 ? "s" : ""} don't fit a group of ${plan.groupSize}`,
+      label: `${counts.group_size} option${counts.group_size > 1 ? "s don't" : " doesn't"} fit a group of ${plan.groupSize}`,
       eliminatedCount: counts.group_size,
       relaxActionLabel: "Adjust group size",
     });
