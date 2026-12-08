@@ -72,6 +72,14 @@ test("host records a mix, a friend adds a track, the mix plays", async ({ browse
   expect(card.status()).toBe(200);
   expect(card.headers()["content-type"]).toContain("image/png");
 
+  // The results link preview names the top pick and points at its own picture.
+  const ogImage = await page.locator('meta[property="og:image"]').getAttribute("content");
+  expect(ogImage).toMatch(/\/api\/plans\/[^/]+\/preview\?v=\d+$/);
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", /^Top pick: /);
+  const preview = await page.request.get(new URL(ogImage!).pathname + new URL(ogImage!).search);
+  expect(preview.status()).toBe(200);
+  expect(preview.headers()["content-type"]).toContain("image/jpeg");
+
   expect(errors, "no page errors or CSP violations").toEqual([]);
   await host.close();
   await friend.close();

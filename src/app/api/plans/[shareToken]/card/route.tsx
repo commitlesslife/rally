@@ -1,8 +1,6 @@
 import { ImageResponse } from "next/og";
 import { NextResponse } from "next/server";
-import { getPlanByShareToken } from "@/data/store";
-import { getTravelAdjustedCatalog } from "@/data/travel";
-import { generateRecommendations } from "@/domain/ranking";
+import { getPlanPicks, photoCaption } from "@/data/plan-picks";
 import { handleRouteError } from "@/lib/api-errors";
 import { checkRateLimit, getClientIp, tooManyRequests } from "@/lib/rate-limit";
 
@@ -36,20 +34,13 @@ export async function GET(request: Request, context: { params: Promise<{ shareTo
 
   try {
     const { shareToken } = await context.params;
-    const record = await getPlanByShareToken(shareToken);
-    if (!record) return NextResponse.json({ error: "This plan was not found or has expired." }, { status: 404 });
+    const picks = await getPlanPicks(shareToken);
+    if (!picks) return NextResponse.json({ error: "This plan was not found or has expired." }, { status: 404 });
 
-    const catalog = await getTravelAdjustedCatalog(record.plan.constraints);
-    const result = generateRecommendations(catalog, record.plan.constraints, record.participants);
-    const top = result.featured;
-    const rest = result.alternates.slice(0, 3);
+    const top = picks.top;
+    const rest = picks.rest.slice(0, 3);
     const photo = top?.activity.imageUrl ? new URL(top.activity.imageUrl, request.url).toString() : null;
-    const credit =
-      top?.activity.imageUrl && top.activity.imageCredit
-        ? top.activity.imageSourceUrl
-          ? `Photo: ${top.activity.imageCredit} · ${top.activity.imageLicense ?? ""}`
-          : top.activity.imageCredit
-        : null;
+    const credit = top ? photoCaption(top.activity) : null;
 
     return new ImageResponse(
       (
@@ -60,7 +51,7 @@ export async function GET(request: Request, context: { params: Promise<{ shareTo
           </div>
           <div style={{ display: "flex", fontSize: 44, color: FOG, marginTop: 36 }}>Our plan for</div>
           <div style={{ display: "flex", fontSize: 64, fontWeight: 800, marginTop: 6 }}>
-            {when(record.plan.constraints.outingStart)}
+            {when(picks.outingStart)}
           </div>
 
           {top ? (
