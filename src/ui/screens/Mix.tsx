@@ -89,6 +89,7 @@ interface MixResponse {
     maxTravelMinutes: number;
     durationMinutes: number;
     brokeMode: boolean;
+    rainPlan?: boolean;
     groupSize: number;
   };
   participantCount: number;
@@ -319,6 +320,7 @@ export function Mix({ shareToken }: { shareToken: string }) {
     else if (b.code === "travel_time") patch.maxTravelMinutes = Math.min(480, data.constraints.maxTravelMinutes + 25);
     else if (b.code === "duration") patch.durationMinutes = Math.min(2880, data.constraints.durationMinutes + 120);
     else if (b.code === "unconfirmed_price") patch.includeUnconfirmedPrices = true;
+    else if (b.code === "weather") patch.rainPlan = false;
     else return;
     sfx("rewind");
     const res = await fetch(`/api/plans/${shareToken}`, {
@@ -402,6 +404,7 @@ export function Mix({ shareToken }: { shareToken: string }) {
               {t("mix.mixedFor", { n: data.participantCount, who: data.participantCount === 1 ? t("mix.person") : t("mix.friends"), place: from, when: when(c.outingStart) })}
               {c.brokeMode && t("mix.bside")}
             </p>
+            {c.rainPlan && <Sticker tone="cyan" className="mt-3">{t("mix.rainPlan")}</Sticker>}
           </div>
           <div className="flex flex-wrap gap-2">
             <a
@@ -582,7 +585,7 @@ export function Mix({ shareToken }: { shareToken: string }) {
                 {data.blockers.map((b) => (
                   <li key={b.code} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-paper-2 p-4">
                     <span className="font-semibold">{b.label}</span>
-                    {hostToken && ["budget", "travel_time", "duration", "unconfirmed_price"].includes(b.code) ? (
+                    {hostToken && ["budget", "travel_time", "duration", "unconfirmed_price", "weather"].includes(b.code) ? (
                       <DeckButton variant="primary" sound="none" onClick={() => relax(b)} className="!min-h-10 text-sm">
                         {b.relaxActionLabel}
                       </DeckButton>

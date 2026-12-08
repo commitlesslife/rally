@@ -56,6 +56,7 @@ export async function POST(request: Request) {
         budgetCurrency: "INR",
         transportIncluded: data.transportIncluded,
         brokeMode: data.brokeMode,
+        rainPlan: data.rainPlan,
         includeUnconfirmedPrices: data.includeUnconfirmedPrices,
       },
       initialHost,

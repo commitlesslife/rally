@@ -368,4 +368,31 @@ describe("Rally deterministic domain engine (acceptance scenarios)", () => {
     ]);
     expect(pair.featured?.whyItFits).toMatch(/for both of you\.$/);
   });
+
+  it("13. Rain plan skips outdoor-only places and puts indoor ones first", () => {
+    const park = makeActivity({ id: "park", indoorOutdoor: "outdoor" });
+    const cafe = makeActivity({ id: "cafe", indoorOutdoor: "mixed" });
+    const museum = makeActivity({ id: "museum", indoorOutdoor: "indoor" });
+    const res = generateRecommendations([park, cafe, museum], makePlan({ rainPlan: true }), []);
+    const ids = [res.featured, ...res.alternates].map((r) => r?.activity.id);
+    expect(ids).not.toContain("park");
+    expect(res.featured?.activity.id).toBe("museum");
+    expect(res.blockers.find((b) => b.code === "weather")?.eliminatedCount).toBe(1);
+  });
+
+  it("14. Places closed at the outing time are left out; unknown hours stay in", () => {
+    const satThu = [{ days: [0, 1, 2, 3, 4, 6], open: "10:00", close: "17:00" }];
+    const museum = makeActivity({ id: "museum", openingHours: satThu });
+    const unknown = makeActivity({ id: "unknown", openingHours: null });
+    // Friday 27 Nov 2026, 11:00: the museum is closed on Fridays
+    const friday = makePlan({ outingStart: new Date("2026-11-27T11:00:00+05:30") });
+    const res = generateRecommendations([museum, unknown], friday, []);
+    const ids = [res.featured, ...res.alternates].map((r) => r?.activity.id);
+    expect(ids).toEqual(["unknown"]);
+    expect(res.blockers.find((b) => b.code === "closed")?.eliminatedCount).toBe(1);
+    // Saturday at 11:00 it is open
+    const sat = generateRecommendations([museum], makePlan({ outingStart: new Date("2026-11-28T11:00:00+05:30") }), []);
+    expect(sat.featured?.activity.id).toBe("museum");
+    expect(sat.featured?.fitPills).toContain("Open at your time");
+  });
 });

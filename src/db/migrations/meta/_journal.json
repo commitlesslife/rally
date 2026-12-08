@@ -29,6 +29,13 @@
       "when": 1796733061650,
       "tag": "0003_activity_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796734623845,
+      "tag": "0004_rain_plan_and_hours",
+      "breakpoints": true
     }
   ]
 }

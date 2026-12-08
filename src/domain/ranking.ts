@@ -106,6 +106,11 @@ function scorePracticalFit(
     score += 0.15 * travelComfort;
   }
 
+  // Rain plan: a roof over everyone's head is a plus
+  if (plan.rainPlan && activity.indoorOutdoor === "indoor") {
+    score += 0.1;
+  }
+
   // Data freshness bonus
   if (activity.dataStatus === "verified_current") {
     score += 0.08;
@@ -145,6 +150,12 @@ function buildExplanations(
 
   if (activity.durationMinutes !== null && activity.durationMinutes <= plan.durationMinutes) {
     fitPills.push("Good for your available time");
+  }
+  if (activity.openingHours?.length) {
+    fitPills.push("Open at your time");
+  }
+  if (plan.rainPlan && activity.indoorOutdoor === "indoor") {
+    fitPills.push("Indoors");
   }
 
   const matchedLabels = Array.from(uniqueMatchedTags)
@@ -203,7 +214,7 @@ function buildExplanations(
   if (
     activity.kind === "event" ||
     activity.dataStatus === "needs_confirmation" ||
-    (activity.recurringScheduleText && !activity.startAt && !activity.endAt)
+    (activity.recurringScheduleText && !activity.startAt && !activity.endAt && !activity.openingHours?.length)
   ) {
     unknowns.push("Schedule/hours need confirmation on official page");
   }

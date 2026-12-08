@@ -1,3 +1,5 @@
+import type { OpeningHours } from "./hours";
+
 export type OutingScope = "local" | "day_trip";
 export type TravelMode = "cab_auto" | "metro_bus" | "two_wheeler" | "walking" | "any";
 export type BudgetMode = "per_person" | "group_total";
@@ -23,6 +25,8 @@ export interface PlanConstraints {
   budgetCurrency: "INR";
   transportIncluded: boolean;
   brokeMode: boolean;
+  /** Rain plan: skip outdoor-only places and favour indoor ones. */
+  rainPlan?: boolean;
   includeUnconfirmedPrices: boolean;
 }
 
@@ -82,6 +86,8 @@ export interface CatalogActivity {
   imageCredit?: string | null;
   imageLicense?: string | null;
   imageSourceUrl?: string | null;
+  /** Structured opening hours (IST); null when not confirmed. */
+  openingHours?: OpeningHours | null;
   sourceId: string;
   sourceName: string;
   sourceAttribution: string;
@@ -140,7 +146,9 @@ export interface ConstraintBlocker {
     | "must_have"
     | "event_window"
     | "unconfirmed_price"
-    | "scope";
+    | "scope"
+    | "closed"
+    | "weather";
   label: string;
   eliminatedCount: number;
   relaxActionLabel: string;

@@ -50,6 +50,21 @@ export const curatedRowSchema = z
     imageCredit: z.string().trim().min(2).max(200).nullable().optional(),
     imageLicense: z.string().trim().min(2).max(80).nullable().optional(),
     imageSourceUrl: z.string().url().nullable().optional(),
+    // Structured hours (IST), only when the official source states them clearly.
+    openingHours: z
+      .array(
+        z
+          .object({
+            days: z.array(z.number().int().min(0).max(6)).min(1).max(7),
+            open: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+            close: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(7)
+      .nullable()
+      .optional(),
   })
   .strict()
   .superRefine((r, ctx) => {
@@ -131,6 +146,7 @@ async function main() {
       imageCredit: r.imageCredit ?? null,
       imageLicense: r.imageLicense ?? null,
       imageSourceUrl: r.imageSourceUrl ?? null,
+      openingHours: r.openingHours ?? null,
     };
     const { id: _id, ...update } = values;
     void _id;

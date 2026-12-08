@@ -85,6 +85,13 @@ export const MESSAGES = {
     te: "ఉచితం, తక్కువ ఖర్చువి ముందు. తెలియని ధరను ఎప్పుడూ ఉచితంగా లెక్కించం.",
     hi: "मुफ़्त और सस्ते पहले। अनजानी क़ीमत को कभी मुफ़्त नहीं माना जाता।",
   },
+  "new.rain": { en: "Rain plan ☔", te: "వర్షం ప్లాన్ ☔", hi: "बारिश वाला प्लान ☔" },
+  "new.rainHint": {
+    en: "Skip outdoor-only spots and put indoor ones first.",
+    te: "బయటి ప్రదేశాలు వదిలి, లోపలి ప్రదేశాలు ముందు.",
+    hi: "सिर्फ़ खुली जगहें हटाओ, अंदर वाली पहले।",
+  },
+  "mix.rainPlan": { en: "☔ Rain plan", te: "☔ వర్షం ప్లాన్", hi: "☔ बारिश वाला प्लान" },
   "new.brokeToast": { en: "Flipped to the B-side", te: "B-సైడ్‌కి తిప్పాం", hi: "B-साइड पर पलट दिया" },
   "new.brokeToastBody": { en: "Free & cheap plans play first.", te: "ఉచిత, తక్కువ ఖర్చు ప్లాన్‌లు ముందు.", hi: "मुफ़्त और सस्ते प्लान पहले।" },
   "new.transport": { en: "Budget includes getting there", te: "బడ్జెట్‌లో ప్రయాణ ఖర్చు కూడా", hi: "बजट में आने-जाने का ख़र्च भी" },

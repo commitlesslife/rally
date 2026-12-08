@@ -1,4 +1,5 @@
 import { computeCostBreakdown, checkBudgetEligibility } from "./budget";
+import { isOpenForOuting } from "./hours";
 import type {
   CatalogActivity,
   ConstraintBlocker,
@@ -38,6 +39,8 @@ export function filterEligibleActivities(
     event_window: 0,
     budget: 0,
     unconfirmed_price: 0,
+    closed: 0,
+    weather: 0,
   };
 
   const allAvoidTags = new Set<string>();
@@ -84,6 +87,18 @@ export function filterEligibleActivities(
     }
     if (plan.outingScope === "day_trip" && !isDayTrip) {
       counts.scope += 1;
+      continue;
+    }
+
+    // 3b. Rain plan: outdoor-only places are out (mixed and indoor stay)
+    if (plan.rainPlan && activity.indoorOutdoor === "outdoor") {
+      counts.weather += 1;
+      continue;
+    }
+
+    // 3c. Opening hours (when known): open for at least an hour of the outing
+    if (isOpenForOuting(activity.openingHours, plan.outingStart, plan.durationMinutes, activity.durationMinutes) === false) {
+      counts.closed += 1;
       continue;
     }
 
@@ -176,6 +191,22 @@ export function filterEligibleActivities(
       label: `${counts.event_window} event${counts.event_window > 1 ? "s fall" : " falls"} outside your outing window`,
       eliminatedCount: counts.event_window,
       relaxActionLabel: "Try another date or time",
+    });
+  }
+  if (counts.closed > 0) {
+    blockers.push({
+      code: "closed",
+      label: `${counts.closed} place${counts.closed > 1 ? "s are" : " is"} closed at that time`,
+      eliminatedCount: counts.closed,
+      relaxActionLabel: "Try another day or time",
+    });
+  }
+  if (counts.weather > 0) {
+    blockers.push({
+      code: "weather",
+      label: `${counts.weather} outdoor place${counts.weather > 1 ? "s" : ""} skipped for the rain plan`,
+      eliminatedCount: counts.weather,
+      relaxActionLabel: "Turn off the rain plan",
     });
   }
   if (counts.must_have > 0) {

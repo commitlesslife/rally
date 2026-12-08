@@ -90,6 +90,7 @@ export function NewMix() {
   const [broke, setBroke] = useState(false);
   const [transportIncluded, setTransportIncluded] = useState(false);
   const [unconfirmed, setUnconfirmed] = useState(false);
+  const [rainPlan, setRainPlan] = useState(false);
   const [interests, setInterests] = useState<string[]>([]);
   const [mood, setMood] = useState<string | null>(null);
   const [adult, setAdult] = useState(false);
@@ -169,6 +170,7 @@ export function NewMix() {
           transportIncluded,
           brokeMode: broke,
           includeUnconfirmedPrices: unconfirmed,
+          rainPlan,
           hostLabel: hostLabel.trim() || "You",
           hostInterests: interests,
           hostMood: mood,
@@ -370,6 +372,7 @@ export function NewMix() {
                       ))}
                     </div>
                   </div>
+                  <Switch checked={rainPlan} onChange={setRainPlan} label={t("new.rain")} hint={t("new.rainHint")} />
                 </div>
               )}
 

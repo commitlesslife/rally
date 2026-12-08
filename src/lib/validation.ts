@@ -21,6 +21,7 @@ export const createPlanSchema = z.object({
   budgetAmountPaise: z.number().int().min(0).max(10_000_000),
   transportIncluded: z.boolean().default(false),
   brokeMode: z.boolean().default(false),
+  rainPlan: z.boolean().default(false),
   includeUnconfirmedPrices: z.boolean().default(false),
   hostInterests: z.array(z.string().min(1).max(64)).max(5).optional(),
   hostMood: z.string().max(32).nullable().optional(),
@@ -36,6 +37,7 @@ export const updatePlanSchema = z.object({
   budgetAmountPaise: z.number().int().min(0).max(10_000_000).optional(),
   transportIncluded: z.boolean().optional(),
   brokeMode: z.boolean().optional(),
+  rainPlan: z.boolean().optional(),
   includeUnconfirmedPrices: z.boolean().optional(),
   outingStart: z.string().datetime({ offset: true }).optional(),
 });

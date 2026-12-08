@@ -1,3 +1,4 @@
+import type { OpeningHours } from "@/domain/hours";
 import {
   pgTable,
   text,
@@ -136,6 +137,8 @@ export const activities = pgTable(
     imageCredit: text("image_credit"),
     imageLicense: text("image_license"),
     imageSourceUrl: text("image_source_url"),
+    // [{ days: [0..6], open: "HH:MM", close: "HH:MM" }] in IST; null = not confirmed
+    openingHours: jsonb("opening_hours").$type<OpeningHours>(),
     sourceId: text("source_id")
       .notNull()
       .references(() => sources.id),
@@ -177,6 +180,7 @@ export const plans = pgTable(
     budgetCurrency: text("budget_currency").notNull().default("INR"),
     transportIncluded: boolean("transport_included").notNull().default(false),
     brokeMode: boolean("broke_mode").notNull().default(false),
+    rainPlan: boolean("rain_plan").notNull().default(false),
     includeUnconfirmedPrices: boolean("include_unconfirmed_prices").notNull().default(false),
     status: text("status").notNull().default("active"), // "active" | "deleted" | "expired"
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
