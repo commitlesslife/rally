@@ -131,6 +131,11 @@ export const activities = pgTable(
     officialUrl: text("official_url").notNull(),
     // Outlets of one brand share this key; ranking shows only the nearest eligible one.
     brandKey: text("brand_key"),
+    // Photo (self-hosted under /photos) and its required credit: author, licence, original page.
+    imageUrl: text("image_url"),
+    imageCredit: text("image_credit"),
+    imageLicense: text("image_license"),
+    imageSourceUrl: text("image_source_url"),
     sourceId: text("source_id")
       .notNull()
       .references(() => sources.id),

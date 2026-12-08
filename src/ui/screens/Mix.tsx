@@ -31,6 +31,10 @@ interface Activity {
   id: string;
   lat?: number | null;
   lng?: number | null;
+  imageUrl?: string | null;
+  imageCredit?: string | null;
+  imageLicense?: string | null;
+  imageSourceUrl?: string | null;
   kind: string;
   title: string;
   shortSummary: string;
@@ -91,6 +95,25 @@ interface MixResponse {
 }
 
 type Vote = "like" | "not_for_us";
+
+/** A place photo with its required credit (author · licence), linked to the original. */
+function PlacePhoto({ a, className = "" }: { a: Activity; className?: string }) {
+  const { t } = useI18n();
+  if (!a.imageUrl) return null;
+  return (
+    <figure className={`relative overflow-hidden rounded-2xl bg-night-3 ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- small self-hosted photos; next/image adds nothing here */}
+      <img src={a.imageUrl} alt={a.title} loading="lazy" className="h-full w-full object-cover" />
+      {a.imageCredit && (
+        <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pb-1.5 pt-6 text-[11px] text-white">
+          <a href={a.imageSourceUrl ?? undefined} target="_blank" rel="noreferrer noopener" className="underline-offset-2 hover:underline">
+            {t("photo.credit", { credit: a.imageCredit, license: a.imageLicense ?? "" })}
+          </a>
+        </figcaption>
+      )}
+    </figure>
+  );
+}
 
 function Fits({ r, size }: { r: Ranked; size: "sm" | "md" }) {
   return (
@@ -432,6 +455,7 @@ export function Mix({ shareToken }: { shareToken: string }) {
             >
               <div className="tape-strip absolute -top-3 left-1/2 h-7 w-36 -translate-x-1/2 rotate-2" aria-hidden />
               <div>
+                <PlacePhoto a={f.activity} className="mb-6 aspect-[16/9] w-full" />
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-sm font-bold text-magenta-deep">{t("mix.titleTrack")}</span>
                   <FreshBadge a={f.activity} />
@@ -519,6 +543,10 @@ export function Mix({ shareToken }: { shareToken: string }) {
                       className="panel flex flex-col gap-4 p-4 sm:flex-row sm:items-center"
                     >
                       <span className="font-mono text-2xl font-bold text-fog">{trackNo(i + 1)}</span>
+                      {r.activity.imageUrl && (
+                        // eslint-disable-next-line @next/next/no-img-element -- small self-hosted thumbnail
+                        <img src={r.activity.imageUrl} alt="" loading="lazy" className="h-16 w-24 shrink-0 rounded-xl object-cover" />
+                      )}
                       <button type="button" onClick={() => { sfx("click"); setDetail(r); }} className="min-w-0 flex-1 text-left">
                         <span className="block font-display text-xl font-bold">
                           <span aria-hidden>{CATEGORY_EMOJI[r.activity.categoryId] ?? "✦"} </span>
@@ -595,6 +623,7 @@ export function Mix({ shareToken }: { shareToken: string }) {
               <div className="mt-3 flex flex-wrap gap-2">
                 <FreshBadge a={detail.activity} />
               </div>
+              <PlacePhoto a={detail.activity} className="mt-4 aspect-[16/9] w-full" />
               <p className="mt-4 text-ink-soft">{detail.activity.shortSummary}</p>
               <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
                 <dt className="font-semibold">{t("mix.cost")}</dt>

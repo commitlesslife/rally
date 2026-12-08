@@ -45,6 +45,11 @@ export const curatedRowSchema = z
     dataStatus: z.enum(["verified_current", "source_listed", "needs_confirmation"]),
     checkedAt: z.string().datetime({ offset: true }),
     sourceRecordId: z.string().min(1).max(200),
+    // Optional photo: self-hosted under /photos, always with its credit and licence (plus a source link for others' photos).
+    imageUrl: z.string().regex(/^\/photos\/[a-z0-9_-]+\.(jpg|jpeg|webp|png)$/).nullable().optional(),
+    imageCredit: z.string().trim().min(2).max(200).nullable().optional(),
+    imageLicense: z.string().trim().min(2).max(80).nullable().optional(),
+    imageSourceUrl: z.string().url().nullable().optional(),
   })
   .strict()
   .superRefine((r, ctx) => {
@@ -57,6 +62,9 @@ export const curatedRowSchema = z
     }
     if (r.priceMinPaise !== null && r.priceMaxPaise !== null && r.priceMinPaise > r.priceMaxPaise) {
       ctx.addIssue({ code: "custom", path: ["priceMaxPaise"], message: "max below min" });
+    }
+    if (r.imageUrl && !(r.imageCredit && r.imageLicense)) {
+      ctx.addIssue({ code: "custom", path: ["imageCredit"], message: "a photo needs its credit and licence" });
     }
     if ((r.lat === null) !== (r.lng === null)) {
       ctx.addIssue({ code: "custom", path: ["lat"], message: "lat and lng go together" });
@@ -119,6 +127,10 @@ async function main() {
       permissionStatus: "permitted" as const,
       checkedAt: new Date(r.checkedAt),
       validUntil: curatedValidUntil(r.checkedAt),
+      imageUrl: r.imageUrl ?? null,
+      imageCredit: r.imageCredit ?? null,
+      imageLicense: r.imageLicense ?? null,
+      imageSourceUrl: r.imageSourceUrl ?? null,
     };
     const { id: _id, ...update } = values;
     void _id;

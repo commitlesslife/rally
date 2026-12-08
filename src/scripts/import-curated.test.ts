@@ -48,6 +48,15 @@ describe("curated places import", () => {
     expect(errors).toHaveLength(7);
   });
 
+  it("accepts a photo only with its credit and licence", () => {
+    const photo = { imageUrl: "/photos/act_cur_chowmahalla_palace.jpg", imageCredit: "A. Photographer", imageLicense: "CC BY-SA 4.0", imageSourceUrl: "https://commons.wikimedia.org/wiki/File:X.jpg" };
+    expect(validateCurated([{ ...good, ...photo }]).errors).toEqual([]);
+    expect(validateCurated([{ ...good, ...photo, imageCredit: null }]).errors).toHaveLength(1);
+    expect(validateCurated([{ ...good, ...photo, imageLicense: null }]).errors).toHaveLength(1);
+    expect(validateCurated([{ ...good, ...photo, imageCredit: "Rally", imageLicense: "© Rally", imageSourceUrl: null }]).errors).toEqual([]);
+    expect(validateCurated([{ ...good, ...photo, imageUrl: "https://evil.example/x.jpg" }]).errors).toHaveLength(1);
+  });
+
   it("flags duplicate ids and sets a 90-day re-check", () => {
     expect(validateCurated([good, good]).errors).toEqual(["row 1: duplicate id act_cur_chowmahalla_palace"]);
     expect(curatedValidUntil(good.checkedAt).toISOString()).toBe("2027-03-07T06:30:00.000Z");

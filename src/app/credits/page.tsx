@@ -32,6 +32,21 @@ export default function CreditsPage() {
         </p>
       </Section>
 
+      <Section title="Events">
+        <p>
+          Event listings by <A href="https://allevents.in/">AllEvents</A>, used with their permission. Tickets and
+          details always link to the organiser&apos;s or AllEvents&apos; own page.
+        </p>
+      </Section>
+
+      <Section title="Photos">
+        <p>
+          Place photos come from <A href="https://commons.wikimedia.org/">Wikimedia Commons</A> under free licences
+          (CC BY, CC BY-SA or public domain), resized for the web. Each photo shows its author and licence and links
+          to its original page. Photos credited to Rally were taken by the Rally team.
+        </p>
+      </Section>
+
       <Section title="Getting there">
         <p>
           Contains timetable data provided by Hyderabad Metro Rail Ltd. (HMRL) and the Telangana State Road Transport

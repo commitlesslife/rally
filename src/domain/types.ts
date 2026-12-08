@@ -77,6 +77,11 @@ export interface CatalogActivity {
    * Only the nearest eligible outlet of a brand is recommended to a group.
    */
   brandKey?: string | null;
+  /** Self-hosted photo path (/photos/...) plus the credit every photo must show. */
+  imageUrl?: string | null;
+  imageCredit?: string | null;
+  imageLicense?: string | null;
+  imageSourceUrl?: string | null;
   sourceId: string;
   sourceName: string;
   sourceAttribution: string;
