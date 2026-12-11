@@ -1,8 +1,16 @@
-User-agent: Claude-User
+User-agent: Googlebot
 Allow: /
+Disallow: /plan/
+Disallow: /api/
+Disallow: /admin
+Disallow: /new
 
-User-agent: ClaudeBot
+# Block Google AI training crawler
+User-agent: Google-Extended
 Disallow: /
 
+# Block everything else (all other search engines, AI bots, and scrapers)
 User-agent: *
 Disallow: /
+
+Sitemap: https://rallynfun.vercel.app/sitemap.xml
